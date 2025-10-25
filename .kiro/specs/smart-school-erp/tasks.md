@@ -243,23 +243,27 @@
     - Implement Book and BookIssue models with ISBN support
     - Create book catalog with search by author, category, ISBN
     - Add book availability tracking and reservation system
+    - Add changes to git and commit with message "Create library models and book catalog"
     - _Requirements: 6.1, 6.2_
 
   - [ ] 10.2 Build book issue/return workflow
     - Create book issue interface with student selection
     - Implement return processing with fine calculation
     - Add overdue book tracking and reminder system
+    - Add changes to git and commit with message "Build book issue/return workflow"
     - _Requirements: 6.2, 6.3_
 
   - [ ] 10.3 Implement inventory management
     - Create Asset model for school inventory tracking
     - Build inventory interface for uniforms and lab equipment
     - Add inventory reports and low-stock alerts
+    - Add changes to git and commit with message "Implement inventory management"
     - _Requirements: 6.4_
 
   - [ ] 10.4 Create library module tests
     - Test book issue/return workflows and fine calculations
     - Test inventory tracking and reporting functionality
+    - Add changes to git and commit with message "Add library module tests"
     - _Requirements: 6.1, 6.2, 6.4_
 
 - [ ] 11. Analytics dashboard and reporting
@@ -267,23 +271,27 @@
     - Implement dashboard controller with role-specific views
     - Create widget system for modular dashboard components
     - Add real-time data updates using AJAX
+    - Add changes to git and commit with message "Create role-based dashboard system"
     - _Requirements: 7.1_
 
   - [ ] 11.2 Build analytics charts and visualizations
     - Integrate Chart.js for attendance trends and fee collection
     - Create exam performance graphs by subject and class
     - Add student strength analytics by class and gender
+    - Add changes to git and commit with message "Build analytics charts and visualizations"
     - _Requirements: 7.2, 7.3, 7.4_
 
   - [ ] 11.3 Implement report export system
     - Create PDF report generator using TCPDF or similar
     - Add CSV export functionality for all major reports
     - Implement scheduled report generation and email delivery
+    - Add changes to git and commit with message "Implement report export system"
     - _Requirements: 7.5_
 
   - [ ] 11.4 Write dashboard and reporting tests
     - Test role-based dashboard access and widget functionality
     - Test report generation and export features
+    - Add changes to git and commit with message "Add dashboard and reporting tests"
     - _Requirements: 7.1, 7.5_
 
 - [ ] 12. Frontend UI/UX implementation
@@ -291,18 +299,21 @@
     - Implement Bootstrap 5 responsive layout with sidebar navigation
     - Create collapsible sidebar and mobile hamburger menu
     - Apply royal blue (#004aad) and off-white (#f8f9fa) color scheme
+    - Add changes to git and commit with message "Create responsive layout and navigation"
     - _Requirements: 10.1, 10.3, 10.4, 10.5_
 
   - [ ] 12.2 Build common UI components
     - Create reusable Bootstrap components (cards, modals, forms)
     - Implement data tables with sorting, filtering, and pagination
     - Add form validation with real-time feedback
+    - Add changes to git and commit with message "Build common UI components"
     - _Requirements: 10.1, 10.2_
 
   - [ ] 12.3 Optimize mobile responsiveness
     - Ensure all tables scroll horizontally on mobile devices
     - Optimize forms and interfaces for touch interaction
     - Test cross-browser compatibility and performance
+    - Add changes to git and commit with message "Optimize mobile responsiveness"
     - _Requirements: 10.4, 10.5_
 
 - [ ] 13. System integration and deployment preparation
@@ -310,21 +321,25 @@
     - Build database installation script with sample data
     - Create configuration setup wizard for new installations
     - Add system requirements checker and dependency validator
+    - Add changes to git and commit with message "Create installation and setup scripts"
     - _Requirements: 9.2, 9.4_
 
   - [ ] 13.2 Implement logging and monitoring
     - Add comprehensive application logging with different log levels
     - Create audit trail for user actions and system events
     - Implement error tracking and performance monitoring
+    - Add changes to git and commit with message "Implement logging and monitoring"
     - _Requirements: 8.5_
 
   - [ ] 13.3 Prepare production deployment
     - Create deployment documentation and server requirements
     - Optimize for shared hosting (cPanel) compatibility
     - Add sample dataset with 10 students, 3 teachers, 1 admin
+    - Add changes to git and commit with message "Prepare production deployment"
     - _Requirements: 9.4_
 
   - [ ] 13.4 Create system integration tests
     - Test complete user workflows across modules
     - Test multi-school data isolation and security
+    - Add changes to git and commit with message "Add system integration tests"
     - _Requirements: 8.3, 9.3_
