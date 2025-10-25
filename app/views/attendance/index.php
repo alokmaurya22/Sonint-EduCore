@@ -194,12 +194,80 @@
         </div>
     </div>
 
+    <!-- Reports and Analytics -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Monthly Reports</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label for="reportMonth" class="form-label">Select Month</label>
+                        <input type="month" id="reportMonth" class="form-control" value="<?= date('Y-m') ?>">
+                    </div>
+                    <div class="mb-3">
+                        <label for="reportClassSelect" class="form-label">Class (Optional)</label>
+                        <select id="reportClassSelect" class="form-select">
+                            <option value="">All Classes</option>
+                            <?php foreach ($classes as $class): ?>
+                                <option value="<?= $class->id ?>"><?= htmlspecialchars($class->name) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary w-100" onclick="viewMonthlyReport()">
+                        <i class="fas fa-calendar-alt"></i> View Monthly Report
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Detailed Analytics</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <label for="analyticsStartDate" class="form-label">Start Date</label>
+                            <input type="date" id="analyticsStartDate" class="form-control" value="<?= date('Y-m-01') ?>">
+                        </div>
+                        <div class="col-6">
+                            <label for="analyticsEndDate" class="form-label">End Date</label>
+                            <input type="date" id="analyticsEndDate" class="form-control" value="<?= date('Y-m-d') ?>">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="analyticsClassSelect2" class="form-label">Class (Optional)</label>
+                        <select id="analyticsClassSelect2" class="form-select">
+                            <option value="">All Classes</option>
+                            <?php foreach ($classes as $class): ?>
+                                <option value="<?= $class->id ?>"><?= htmlspecialchars($class->name) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <button class="btn btn-info w-100" onclick="viewDetailedAnalytics()">
+                        <i class="fas fa-chart-line"></i> View Analytics
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Export and Reports -->
     <div class="row">
         <div class="col-12">
             <div class="card">
-                <div class="card-header">
+                <div class="card-header d-flex justify-content-between align-items-center">
                     <h5 class="mb-0">Export Reports</h5>
+                    <div class="d-flex gap-2">
+                        <select id="reportTypeSelect" class="form-select form-select-sm" style="width: auto;">
+                            <option value="detailed">Detailed Report</option>
+                            <option value="summary">Summary Report</option>
+                            <option value="monthly">Monthly Calendar</option>
+                        </select>
+                    </div>
                 </div>
                 <div class="card-body">
                     <div class="row">
@@ -473,10 +541,210 @@ function updateCharts(data) {
     });
 }
 
+function viewMonthlyReport() {
+    const month = document.getElementById('reportMonth').value;
+    const classId = document.getElementById('reportClassSelect').value;
+    
+    if (!month) {
+        alert('Please select a month');
+        return;
+    }
+    
+    const params = new URLSearchParams({ month });
+    if (classId) params.append('class_id', classId);
+    
+    window.location.href = `/attendance/monthly-report?${params}`;
+}
+
+function viewDetailedAnalytics() {
+    const startDate = document.getElementById('analyticsStartDate').value;
+    const endDate = document.getElementById('analyticsEndDate').value;
+    const classId = document.getElementById('analyticsClassSelect2').value;
+    
+    if (!startDate || !endDate) {
+        alert('Please select start and end dates');
+        return;
+    }
+    
+    const params = new URLSearchParams({
+        start_date: startDate,
+        end_date: endDate
+    });
+    
+    if (classId) params.append('class_id', classId);
+    
+    fetch(`/attendance/detailed-analytics?${params}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showDetailedAnalyticsModal(data);
+            } else {
+                alert('Error loading analytics: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error loading analytics');
+        });
+}
+
+function showDetailedAnalyticsModal(data) {
+    // Create and show modal with detailed analytics
+    const modalHtml = `
+        <div class="modal fade" id="analyticsModal" tabindex="-1">
+            <div class="modal-dialog modal-xl">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Detailed Attendance Analytics</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <h6>Attendance by Day of Week</h6>
+                                <canvas id="dayOfWeekChart"></canvas>
+                            </div>
+                            <div class="col-md-6">
+                                <h6>Monthly Comparison</h6>
+                                <canvas id="monthlyComparisonChart"></canvas>
+                            </div>
+                        </div>
+                        
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <h6>Top Performers (Attendance %)</h6>
+                                <div class="table-responsive">
+                                    <table class="table table-sm">
+                                        <thead>
+                                            <tr><th>Student</th><th>Attendance %</th></tr>
+                                        </thead>
+                                        <tbody id="topPerformersTable"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <h6>Low Attendance Students (&lt;75%)</h6>
+                                <div class="table-responsive">
+                                    <table class="table table-sm">
+                                        <thead>
+                                            <tr><th>Student</th><th>Attendance %</th></tr>
+                                        </thead>
+                                        <tbody id="lowAttendanceTable"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        ${data.perfect_attendance_students.length > 0 ? `
+                        <div class="row">
+                            <div class="col-12">
+                                <h6>Perfect Attendance Students (100%)</h6>
+                                <div class="d-flex flex-wrap gap-2">
+                                    ${data.perfect_attendance_students.map(s => 
+                                        `<span class="badge bg-success">${s.student_name}</span>`
+                                    ).join('')}
+                                </div>
+                            </div>
+                        </div>
+                        ` : ''}
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // Remove existing modal if any
+    const existingModal = document.getElementById('analyticsModal');
+    if (existingModal) existingModal.remove();
+    
+    // Add modal to page
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+    
+    // Show modal
+    const modal = new bootstrap.Modal(document.getElementById('analyticsModal'));
+    modal.show();
+    
+    // Populate tables
+    populateAnalyticsTables(data);
+    
+    // Create charts
+    createAnalyticsCharts(data);
+}
+
+function populateAnalyticsTables(data) {
+    // Top performers
+    const topPerformersTable = document.getElementById('topPerformersTable');
+    topPerformersTable.innerHTML = data.student_performance_ranking.slice(0, 5).map(student => 
+        `<tr>
+            <td>${student.student_name}</td>
+            <td><span class="badge bg-success">${student.attendance_percentage}%</span></td>
+        </tr>`
+    ).join('');
+    
+    // Low attendance
+    const lowAttendanceTable = document.getElementById('lowAttendanceTable');
+    lowAttendanceTable.innerHTML = data.low_attendance_students.slice(0, 5).map(student => 
+        `<tr>
+            <td>${student.student_name}</td>
+            <td><span class="badge bg-danger">${student.attendance_percentage}%</span></td>
+        </tr>`
+    ).join('');
+}
+
+function createAnalyticsCharts(data) {
+    // Day of week chart
+    const dayCtx = document.getElementById('dayOfWeekChart').getContext('2d');
+    new Chart(dayCtx, {
+        type: 'bar',
+        data: {
+            labels: Object.keys(data.attendance_by_day_of_week),
+            datasets: [{
+                label: 'Attendance %',
+                data: Object.values(data.attendance_by_day_of_week).map(d => d.percentage),
+                backgroundColor: '#004aad'
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: { beginAtZero: true, max: 100 }
+            }
+        }
+    });
+    
+    // Monthly comparison chart
+    if (data.monthly_comparison.length > 0) {
+        const monthCtx = document.getElementById('monthlyComparisonChart').getContext('2d');
+        new Chart(monthCtx, {
+            type: 'line',
+            data: {
+                labels: data.monthly_comparison.map(m => m.month),
+                datasets: [{
+                    label: 'Attendance %',
+                    data: data.monthly_comparison.map(m => m.percentage),
+                    borderColor: '#004aad',
+                    backgroundColor: 'rgba(0, 74, 173, 0.1)',
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: { beginAtZero: true, max: 100 }
+                }
+            }
+        });
+    }
+}
+
 function exportReport(format) {
     const startDate = document.getElementById('exportStartDate').value;
     const endDate = document.getElementById('exportEndDate').value;
     const classId = document.getElementById('exportClassSelect').value;
+    const reportType = document.getElementById('reportTypeSelect').value;
     
     if (!startDate || !endDate) {
         alert('Please select start and end dates');
@@ -485,6 +753,7 @@ function exportReport(format) {
     
     const params = new URLSearchParams({
         format,
+        report_type: reportType,
         start_date: startDate,
         end_date: endDate
     });

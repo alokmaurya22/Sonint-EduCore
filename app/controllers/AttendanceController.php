@@ -274,6 +274,50 @@ class AttendanceController extends Controller
     }
 
     /**
+     * Generate monthly attendance report
+     */
+    public function monthlyReport(Request $request)
+    {
+        $this->requireAuth();
+        
+        $schoolId = Auth::user()->school_id;
+        $month = $request->get('month', date('Y-m'));
+        $classId = $request->get('class_id');
+        
+        try {
+            $report = $this->generateMonthlyReport($schoolId, $month, $classId);
+            return $this->view('attendance/monthly-report', [
+                'report' => $report,
+                'month' => $month,
+                'classId' => $classId,
+                'classes' => SchoolClass::where('school_id', $schoolId)->get()
+            ]);
+        } catch (\Exception $e) {
+            return $this->redirect('/attendance?error=' . urlencode($e->getMessage()));
+        }
+    }
+
+    /**
+     * Get detailed attendance analytics
+     */
+    public function detailedAnalytics(Request $request)
+    {
+        $this->requireAuth();
+        
+        $schoolId = Auth::user()->school_id;
+        $startDate = $request->get('start_date', date('Y-m-01'));
+        $endDate = $request->get('end_date', date('Y-m-d'));
+        $classId = $request->get('class_id');
+        
+        try {
+            $analytics = $this->generateDetailedAnalytics($schoolId, $startDate, $endDate, $classId);
+            return $this->jsonSuccess($analytics);
+        } catch (\Exception $e) {
+            return $this->jsonError($e->getMessage());
+        }
+    }
+
+    /**
      * Export attendance report
      */
     public function exportReport(Request $request)
@@ -285,12 +329,13 @@ class AttendanceController extends Controller
         $startDate = $request->get('start_date');
         $endDate = $request->get('end_date');
         $classId = $request->get('class_id');
+        $reportType = $request->get('report_type', 'detailed'); // detailed, summary, monthly
         
         try {
             if ($format === 'csv') {
-                return $this->exportCsvReport($schoolId, $startDate, $endDate, $classId);
+                return $this->exportCsvReport($schoolId, $startDate, $endDate, $classId, $reportType);
             } else {
-                return $this->exportPdfReport($schoolId, $startDate, $endDate, $classId);
+                return $this->exportPdfReport($schoolId, $startDate, $endDate, $classId, $reportType);
             }
         } catch (\Exception $e) {
             return $this->jsonError($e->getMessage());
@@ -421,17 +466,143 @@ class AttendanceController extends Controller
     }
 
     /**
+     * Generate monthly attendance report
+     */
+    private function generateMonthlyReport(int $schoolId, string $month, ?int $classId = null): array
+    {
+        $startDate = $month . '-01';
+        $endDate = date('Y-m-t', strtotime($startDate));
+        
+        // Get all students for the class/school
+        $studentsQuery = Student::where('school_id', $schoolId)
+                               ->where('status', 'active');
+        
+        if ($classId) {
+            $studentsQuery->where('class_id', $classId);
+        }
+        
+        $students = $studentsQuery->get();
+        
+        // Get attendance data for the month
+        $attendanceData = Attendance::getMonthlyAttendanceData($schoolId, $startDate, $endDate, $classId);
+        
+        // Generate working days for the month
+        $workingDays = $this->getWorkingDaysInMonth($startDate, $endDate);
+        
+        $report = [
+            'month' => $month,
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+            'working_days' => count($workingDays),
+            'students' => [],
+            'class_summary' => []
+        ];
+        
+        foreach ($students as $student) {
+            $studentAttendance = array_filter($attendanceData, fn($a) => $a->student_id == $student->id);
+            
+            $stats = [
+                'student' => $student,
+                'total_days' => count($workingDays),
+                'present' => 0,
+                'absent' => 0,
+                'leave' => 0,
+                'late' => 0,
+                'not_marked' => 0,
+                'attendance_percentage' => 0,
+                'daily_records' => []
+            ];
+            
+            // Process each working day
+            foreach ($workingDays as $date) {
+                $dayRecord = array_filter($studentAttendance, fn($a) => $a->attendance_date == $date);
+                $dayRecord = reset($dayRecord);
+                
+                if ($dayRecord) {
+                    $status = $dayRecord->status;
+                    $stats[$status]++;
+                    $stats['daily_records'][$date] = [
+                        'status' => $status,
+                        'remarks' => $dayRecord->remarks
+                    ];
+                } else {
+                    $stats['not_marked']++;
+                    $stats['daily_records'][$date] = [
+                        'status' => 'not_marked',
+                        'remarks' => null
+                    ];
+                }
+            }
+            
+            // Calculate attendance percentage
+            $totalMarked = $stats['present'] + $stats['absent'] + $stats['leave'] + $stats['late'];
+            if ($totalMarked > 0) {
+                $stats['attendance_percentage'] = round(($stats['present'] / $totalMarked) * 100, 2);
+            }
+            
+            $report['students'][] = $stats;
+        }
+        
+        // Generate class summary if multiple classes
+        if (!$classId) {
+            $report['class_summary'] = $this->generateClassSummaryForMonth($schoolId, $startDate, $endDate);
+        }
+        
+        return $report;
+    }
+
+    /**
+     * Generate detailed analytics
+     */
+    private function generateDetailedAnalytics(int $schoolId, string $startDate, string $endDate, ?int $classId = null): array
+    {
+        // Get basic analytics
+        $basicAnalytics = $this->generateAnalytics($schoolId, 'custom', $classId);
+        
+        // Get additional detailed metrics
+        $detailedMetrics = [
+            'attendance_by_day_of_week' => Attendance::getAttendanceByDayOfWeek($schoolId, $startDate, $endDate, $classId),
+            'monthly_comparison' => Attendance::getMonthlyComparison($schoolId, $startDate, $endDate, $classId),
+            'student_performance_ranking' => Attendance::getStudentPerformanceRanking($schoolId, $startDate, $endDate, $classId),
+            'low_attendance_students' => Attendance::getLowAttendanceStudents($schoolId, $startDate, $endDate, $classId, 75),
+            'perfect_attendance_students' => Attendance::getPerfectAttendanceStudents($schoolId, $startDate, $endDate, $classId)
+        ];
+        
+        return array_merge($basicAnalytics, $detailedMetrics);
+    }
+
+    /**
      * Export CSV report
      */
-    private function exportCsvReport(int $schoolId, string $startDate, string $endDate, ?int $classId = null)
+    private function exportCsvReport(int $schoolId, string $startDate, string $endDate, ?int $classId = null, string $reportType = 'detailed')
     {
-        $filename = "attendance_report_{$startDate}_to_{$endDate}.csv";
+        $filename = "attendance_{$reportType}_report_{$startDate}_to_{$endDate}.csv";
         
         header('Content-Type: text/csv');
         header("Content-Disposition: attachment; filename=\"{$filename}\"");
         
         $output = fopen('php://output', 'w');
         
+        switch ($reportType) {
+            case 'summary':
+                $this->exportSummaryCsv($output, $schoolId, $startDate, $endDate, $classId);
+                break;
+            case 'monthly':
+                $this->exportMonthlyCsv($output, $schoolId, $startDate, $endDate, $classId);
+                break;
+            default:
+                $this->exportDetailedCsv($output, $schoolId, $startDate, $endDate, $classId);
+        }
+        
+        fclose($output);
+        exit;
+    }
+
+    /**
+     * Export detailed CSV
+     */
+    private function exportDetailedCsv($output, int $schoolId, string $startDate, string $endDate, ?int $classId = null)
+    {
         // Write header
         fputcsv($output, [
             'Date',
@@ -457,9 +628,144 @@ class AttendanceController extends Controller
                 $record->marked_by_name
             ]);
         }
+    }
+
+    /**
+     * Export summary CSV
+     */
+    private function exportSummaryCsv($output, int $schoolId, string $startDate, string $endDate, ?int $classId = null)
+    {
+        // Write header
+        fputcsv($output, [
+            'Admission Number',
+            'Student Name',
+            'Class',
+            'Total Days',
+            'Present',
+            'Absent',
+            'Leave',
+            'Late',
+            'Attendance %'
+        ]);
         
-        fclose($output);
-        exit;
+        // Get summary data
+        $summaryData = Attendance::getStudentAttendanceSummary($schoolId, $startDate, $endDate, $classId);
+        
+        foreach ($summaryData as $record) {
+            fputcsv($output, [
+                $record->admission_number,
+                $record->student_name,
+                $record->class_name,
+                $record->total_days,
+                $record->present,
+                $record->absent,
+                $record->leave,
+                $record->late,
+                $record->attendance_percentage
+            ]);
+        }
+    }
+
+    /**
+     * Export monthly CSV
+     */
+    private function exportMonthlyCsv($output, int $schoolId, string $startDate, string $endDate, ?int $classId = null)
+    {
+        $month = date('Y-m', strtotime($startDate));
+        $monthlyReport = $this->generateMonthlyReport($schoolId, $month, $classId);
+        
+        // Write header with dates
+        $workingDays = $this->getWorkingDaysInMonth($startDate, $endDate);
+        $header = ['Admission Number', 'Student Name', 'Class'];
+        
+        foreach ($workingDays as $date) {
+            $header[] = date('d', strtotime($date));
+        }
+        
+        $header = array_merge($header, ['Present', 'Absent', 'Leave', 'Late', 'Attendance %']);
+        fputcsv($output, $header);
+        
+        // Write student data
+        foreach ($monthlyReport['students'] as $studentData) {
+            $row = [
+                $studentData['student']->admission_number,
+                $studentData['student']->first_name . ' ' . $studentData['student']->last_name,
+                $studentData['student']->class->name ?? 'N/A'
+            ];
+            
+            // Add daily attendance
+            foreach ($workingDays as $date) {
+                $status = $studentData['daily_records'][$date]['status'] ?? 'not_marked';
+                $row[] = $this->getStatusSymbol($status);
+            }
+            
+            // Add summary
+            $row = array_merge($row, [
+                $studentData['present'],
+                $studentData['absent'],
+                $studentData['leave'],
+                $studentData['late'],
+                $studentData['attendance_percentage'] . '%'
+            ]);
+            
+            fputcsv($output, $row);
+        }
+    }
+
+    /**
+     * Get working days in month (excluding weekends)
+     */
+    private function getWorkingDaysInMonth(string $startDate, string $endDate): array
+    {
+        $workingDays = [];
+        $current = new \DateTime($startDate);
+        $end = new \DateTime($endDate);
+        
+        while ($current <= $end) {
+            // Skip weekends (Saturday = 6, Sunday = 0)
+            $dayOfWeek = (int)$current->format('w');
+            if ($dayOfWeek !== 0 && $dayOfWeek !== 6) {
+                $workingDays[] = $current->format('Y-m-d');
+            }
+            $current->add(new \DateInterval('P1D'));
+        }
+        
+        return $workingDays;
+    }
+
+    /**
+     * Generate class summary for month
+     */
+    private function generateClassSummaryForMonth(int $schoolId, string $startDate, string $endDate): array
+    {
+        $classes = SchoolClass::where('school_id', $schoolId)->get();
+        $summary = [];
+        
+        foreach ($classes as $class) {
+            $classStats = Attendance::getClassAttendanceStats($schoolId, $startDate, $endDate, $class->id);
+            $summary[] = [
+                'class' => $class,
+                'stats' => $classStats
+            ];
+        }
+        
+        return $summary;
+    }
+
+    /**
+     * Get status symbol for CSV export
+     */
+    private function getStatusSymbol(string $status): string
+    {
+        $symbols = [
+            'present' => 'P',
+            'absent' => 'A',
+            'leave' => 'L',
+            'late' => 'T',
+            'not_marked' => '-'
+        ];
+        
+        return $symbols[$status] ?? '-';
     }
 
     /**

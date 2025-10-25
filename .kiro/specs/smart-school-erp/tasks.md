@@ -156,7 +156,9 @@
     - Add changes to git and commit with message "Create attendance models and daily register"
     - _Requirements: 2.1, 2.2_
 
-  - [-] 6.2 Build attendance interface and CSV upload
+  - [x] 6.2 Build attendance interface and CSV upload
+
+
 
     - Create responsive attendance marking interface
     - Implement CSV bulk upload with validation and error reporting
@@ -164,7 +166,9 @@
     - Add changes to git and commit with message "Build attendance interface and CSV upload"
     - _Requirements: 2.3, 2.4, 2.5, 10.1_
 
-  - [ ] 6.3 Implement attendance reporting system
+  - [-] 6.3 Implement attendance reporting system
+
+
     - Create monthly attendance report generation
     - Build attendance analytics with percentage calculations
     - Add export functionality for attendance reports

@@ -184,6 +184,10 @@ $router->post('/attendance/bulk-mark-student', 'App\Controllers\AttendanceContro
 // Attendance CSV Upload and Analytics
 $router->post('/attendance/upload-csv', 'App\Controllers\AttendanceController@uploadCsv', ['auth', 'school_context']);
 $router->get('/attendance/analytics', 'App\Controllers\AttendanceController@getAnalytics', ['auth', 'school_context']);
+$router->get('/attendance/detailed-analytics', 'App\Controllers\AttendanceController@detailedAnalytics', ['auth', 'school_context']);
+
+// Attendance Reporting
+$router->get('/attendance/monthly-report', 'App\Controllers\AttendanceController@monthlyReport', ['auth', 'school_context']);
 $router->get('/attendance/export', 'App\Controllers\AttendanceController@exportReport', ['auth', 'school_context']);
 
 // Initialize and register school-specific routes
