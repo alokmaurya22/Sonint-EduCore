@@ -103,23 +103,27 @@
     - Implement Student model with validation rules
     - Create StudentController with CRUD operations
     - Add file upload handling for photos and documents
+    - Add changes to git and commit with message "Implement student models and controllers"
     - _Requirements: 1.1, 1.2, 1.3_
 
   - [ ] 5.2 Build student registration and profile interface
     - Create responsive student registration form with Bootstrap 5
     - Implement photo upload with validation and resizing
     - Add guardian information and document upload functionality
+    - Add changes to git and commit with message "Build student registration and profile interface"
     - _Requirements: 1.1, 1.5, 10.1, 10.3_
 
   - [ ] 5.3 Implement student search and management features
     - Create advanced search with filters by name, class, admission year
     - Build student listing with pagination and sorting
     - Add promote, transfer, archive, and delete operations
+    - Add changes to git and commit with message "Implement student search and management features"
     - _Requirements: 1.4, 1.3_
 
   - [ ] 5.4 Write student module tests
     - Test student CRUD operations and validation
     - Test file upload functionality and search features
+    - Add changes to git and commit with message "Add student module tests"
     - _Requirements: 1.1, 1.3, 1.4_
 
 - [ ] 6. Attendance tracking module
@@ -127,23 +131,27 @@
     - Implement Attendance model with student and staff support
     - Create daily attendance register with color-coded status display
     - Add bulk attendance marking functionality
+    - Add changes to git and commit with message "Create attendance models and daily register"
     - _Requirements: 2.1, 2.2_
 
   - [ ] 6.2 Build attendance interface and CSV upload
     - Create responsive attendance marking interface
     - Implement CSV bulk upload with validation and error reporting
     - Add attendance summary dashboard with charts
+    - Add changes to git and commit with message "Build attendance interface and CSV upload"
     - _Requirements: 2.3, 2.4, 2.5, 10.1_
 
   - [ ] 6.3 Implement attendance reporting system
     - Create monthly attendance report generation
     - Build attendance analytics with percentage calculations
     - Add export functionality for attendance reports
+    - Add changes to git and commit with message "Implement attendance reporting system"
     - _Requirements: 2.4, 7.2, 7.5_
 
   - [ ] 6.4 Create attendance module tests
     - Test attendance marking and bulk upload functionality
     - Test report generation and analytics calculations
+    - Add changes to git and commit with message "Add attendance module tests"
     - _Requirements: 2.1, 2.3, 2.4_
 
 - [ ] 7. Fee management and payment system
@@ -151,23 +159,27 @@
     - Create Fee and Transaction models with proper relationships
     - Implement fee type management (Tuition, Exam, Transport, etc.)
     - Add discount and penalty calculation logic
+    - Add changes to git and commit with message "Implement fee models and structure"
     - _Requirements: 3.1, 3.4_
 
   - [ ] 7.2 Build payment gateway integration
     - Create PaymentGateway interface and implementations for UPI/GPay/Paytm
     - Implement payment initiation and verification workflows
     - Add transaction logging and receipt generation
+    - Add changes to git and commit with message "Build payment gateway integration"
     - _Requirements: 3.2, 3.3_
 
   - [ ] 7.3 Create fee management interface
     - Build fee collection dashboard with pending payments
     - Create payment interface with gateway selection
     - Implement automated receipt email and SMS functionality
+    - Add changes to git and commit with message "Create fee management interface"
     - _Requirements: 3.3, 3.5, 10.1_
 
   - [ ] 7.4 Write payment system tests
     - Test fee calculations and payment gateway integrations
     - Test receipt generation and notification systems
+    - Add changes to git and commit with message "Add payment system tests"
     - _Requirements: 3.1, 3.2, 3.3_
 
 - [ ] 8. Examination and marksheet module
@@ -175,23 +187,27 @@
     - Implement Exam and ExamResult models
     - Create exam schedule builder with conflict detection
     - Add grade calculation and ranking algorithms
+    - Add changes to git and commit with message "Create exam models and scheduling system"
     - _Requirements: 4.1, 4.4, 4.5_
 
   - [ ] 8.2 Build marks entry and validation system
     - Create marks input interface with validation
     - Implement batch marks entry for multiple students
     - Add automatic grade calculation based on marking schemes
+    - Add changes to git and commit with message "Build marks entry and validation system"
     - _Requirements: 4.2, 4.5_
 
   - [ ] 8.3 Implement marksheet generation
     - Create PDF marksheet generator with Bootstrap styling
     - Build performance analytics and ranking displays
     - Add subject-wise and class-wise performance reports
+    - Add changes to git and commit with message "Implement marksheet generation"
     - _Requirements: 4.3, 4.4, 7.4_
 
   - [ ] 8.4 Create examination module tests
     - Test exam scheduling and conflict detection
     - Test marks calculation and marksheet generation
+    - Add changes to git and commit with message "Add examination module tests"
     - _Requirements: 4.1, 4.2, 4.3_
 
 - [ ] 9. Homework and notice management
@@ -199,23 +215,27 @@
     - Implement Homework and Notice models with file attachments
     - Create rich text editor integration for notice creation
     - Add categorization and tagging for notices
+    - Add changes to git and commit with message "Create homework and notice models"
     - _Requirements: 5.1, 5.3, 5.5_
 
   - [ ] 9.2 Build homework upload and viewing system
     - Create homework upload interface for teachers
     - Implement file validation for PDF and image uploads
     - Build student/parent homework viewing interface
+    - Add changes to git and commit with message "Build homework upload and viewing system"
     - _Requirements: 5.1, 5.2, 10.1_
 
   - [ ] 9.3 Implement notification system
     - Create email and push notification service
     - Add automated alerts for new homework and notices
     - Build notification preferences and delivery tracking
+    - Add changes to git and commit with message "Implement notification system"
     - _Requirements: 5.4_
 
   - [ ] 9.4 Write homework module tests
     - Test file upload and validation functionality
     - Test notification delivery and preference systems
+    - Add changes to git and commit with message "Add homework module tests"
     - _Requirements: 5.1, 5.4_
 
 - [ ] 10. Library and inventory management
