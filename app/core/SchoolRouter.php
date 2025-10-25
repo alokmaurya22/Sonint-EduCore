@@ -42,11 +42,14 @@ class SchoolRouter
                 $router->get('/', 'App\Controllers\StudentController@index');
                 $router->get('/create', 'App\Controllers\StudentController@create');
                 $router->post('/', 'App\Controllers\StudentController@store', ['csrf']);
+                $router->get('/search', 'App\Controllers\StudentController@search');
                 $router->get('/{id}', 'App\Controllers\StudentController@show');
                 $router->get('/{id}/edit', 'App\Controllers\StudentController@edit');
+                $router->get('/{id}/data', 'App\Controllers\StudentController@getData');
                 $router->post('/{id}', 'App\Controllers\StudentController@update', ['csrf']);
                 $router->post('/{id}/promote', 'App\Controllers\StudentController@promote', ['csrf']);
                 $router->post('/{id}/transfer', 'App\Controllers\StudentController@transfer', ['csrf']);
+                $router->post('/{id}/archive', 'App\Controllers\StudentController@archive', ['csrf']);
                 $router->delete('/{id}', 'App\Controllers\StudentController@destroy');
             });
             

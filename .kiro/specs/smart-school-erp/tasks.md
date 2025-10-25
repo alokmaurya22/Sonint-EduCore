@@ -99,7 +99,9 @@
     - _Requirements: 9.1, 9.5_
 
 - [ ] 5. Student management module
-  - [ ] 5.1 Create student models and controllers
+
+  - [-] 5.1 Create student models and controllers
+
     - Implement Student model with validation rules
     - Create StudentController with CRUD operations
     - Add file upload handling for photos and documents

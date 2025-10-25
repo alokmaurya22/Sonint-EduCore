@@ -214,4 +214,158 @@ class Student extends Model
 
         return parent::validate(array_merge($defaultRules, $rules));
     }
+
+    /**
+     * Get photo URL
+     */
+    public function getPhotoUrl(): string
+    {
+        if ($this->photo_path) {
+            return '/uploads/' . ltrim($this->photo_path, '/');
+        }
+        
+        // Return default avatar based on gender
+        $defaultAvatar = $this->gender === 'female' ? 'female-avatar.png' : 'male-avatar.png';
+        return '/assets/images/' . $defaultAvatar;
+    }
+
+    /**
+     * Set photo path
+     */
+    public function setPhoto(string $photoPath): void
+    {
+        // Delete old photo if exists
+        if ($this->photo_path && file_exists(public_path('uploads/' . $this->photo_path))) {
+            unlink(public_path('uploads/' . $this->photo_path));
+        }
+        
+        $this->photo_path = $photoPath;
+    }
+
+    /**
+     * Get documents directory path
+     */
+    public function getDocumentsPath(): string
+    {
+        return 'students/' . $this->id . '/documents';
+    }
+
+    /**
+     * Get photos directory path
+     */
+    public function getPhotosPath(): string
+    {
+        return 'students/' . $this->id . '/photos';
+    }
+
+    /**
+     * Transfer student to another school
+     */
+    public function transfer(int $newSchoolId, string $reason = ''): bool
+    {
+        $this->status = 'transferred';
+        $this->school_id = $newSchoolId;
+        $this->class_id = null;
+        $this->section_id = null;
+        $this->roll_number = null;
+        
+        return $this->save();
+    }
+
+    /**
+     * Archive student record
+     */
+    public function archive(): bool
+    {
+        $this->status = 'graduated';
+        return $this->save();
+    }
+
+    /**
+     * Get student statistics
+     */
+    public function getStats(): array
+    {
+        return [
+            'attendance_percentage' => $this->getAttendancePercentage(),
+            'total_fees_paid' => $this->getTotalFeesPaid(),
+            'pending_fees' => $this->getPendingFees(),
+            'exam_average' => $this->getExamAverage()
+        ];
+    }
+
+    /**
+     * Get attendance percentage for current academic year
+     */
+    private function getAttendancePercentage(): float
+    {
+        // This would be implemented based on attendance records
+        // For now, return a placeholder
+        return 0.0;
+    }
+
+    /**
+     * Get total fees paid
+     */
+    private function getTotalFeesPaid(): float
+    {
+        // This would be implemented based on fee records
+        // For now, return a placeholder
+        return 0.0;
+    }
+
+    /**
+     * Get pending fees amount
+     */
+    private function getPendingFees(): float
+    {
+        // This would be implemented based on fee records
+        // For now, return a placeholder
+        return 0.0;
+    }
+
+    /**
+     * Get exam average score
+     */
+    private function getExamAverage(): float
+    {
+        // This would be implemented based on exam results
+        // For now, return a placeholder
+        return 0.0;
+    }
+
+    /**
+     * Validate age based on date of birth
+     */
+    public function validateAge(int $minAge = 3, int $maxAge = 25): array
+    {
+        $errors = [];
+        $age = $this->getAge();
+        
+        if ($age < $minAge) {
+            $errors[] = "Student must be at least {$minAge} years old";
+        }
+        
+        if ($age > $maxAge) {
+            $errors[] = "Student cannot be older than {$maxAge} years";
+        }
+        
+        return $errors;
+    }
+
+    /**
+     * Get next available roll number for class and section
+     */
+    public static function getNextRollNumber(int $classId, int $sectionId = null): int
+    {
+        $query = static::where('class_id', $classId)->where('status', 'active');
+        
+        if ($sectionId) {
+            $query->where('section_id', $sectionId);
+        }
+        
+        $lastStudent = $query->orderBy('roll_number', 'DESC')->first();
+        
+        return $lastStudent ? $lastStudent->roll_number + 1 : 1;
+    }
 }
