@@ -13,6 +13,7 @@ class Attendance extends Model
     protected $table = 'attendance';
     
     protected $fillable = [
+        'attendance_type',
         'student_id',
         'teacher_id',
         'attendance_date',
@@ -65,12 +66,47 @@ class Attendance extends Model
                 'attendance_date' => $date
             ],
             [
+                'attendance_type' => 'student',
                 'status' => $status,
                 'remarks' => $remarks,
                 'marked_by' => $markedBy,
                 'school_id' => $student->school_id
             ]
         );
+    }
+
+    /**
+     * Bulk mark attendance for multiple students
+     */
+    public static function bulkMarkAttendance(array $attendanceData, int $markedBy): array
+    {
+        $results = [];
+        
+        foreach ($attendanceData as $data) {
+            try {
+                $attendance = static::markAttendance(
+                    $data['student_id'],
+                    $data['date'],
+                    $data['status'],
+                    $markedBy,
+                    $data['remarks'] ?? null
+                );
+                
+                $results[] = [
+                    'success' => true,
+                    'student_id' => $data['student_id'],
+                    'attendance' => $attendance
+                ];
+            } catch (\Exception $e) {
+                $results[] = [
+                    'success' => false,
+                    'student_id' => $data['student_id'],
+                    'error' => $e->getMessage()
+                ];
+            }
+        }
+        
+        return $results;
     }
 
     /**
@@ -151,12 +187,92 @@ class Attendance extends Model
     }
 
     /**
+     * Get daily attendance register for a class
+     */
+    public static function getDailyRegister(int $classId, string $date): array
+    {
+        $students = Student::byClass($classId);
+        $register = [];
+        
+        foreach ($students as $student) {
+            $attendance = static::where('student_id', $student->id)
+                               ->where('attendance_date', $date)
+                               ->first();
+            
+            $register[] = [
+                'student' => $student,
+                'status' => $attendance ? $attendance->status : 'not_marked',
+                'remarks' => $attendance ? $attendance->remarks : null,
+                'color_code' => static::getStatusColorCode($attendance ? $attendance->status : 'not_marked')
+            ];
+        }
+        
+        return $register;
+    }
+
+    /**
+     * Get color code for attendance status
+     */
+    public static function getStatusColorCode(string $status): string
+    {
+        $colors = [
+            'present' => 'success',    // Green
+            'absent' => 'danger',      // Red
+            'leave' => 'warning',      // Yellow
+            'late' => 'info',          // Blue
+            'not_marked' => 'secondary' // Gray
+        ];
+        
+        return $colors[$status] ?? 'secondary';
+    }
+
+    /**
+     * Get attendance summary for dashboard
+     */
+    public static function getAttendanceSummary(int $schoolId, string $date = null): array
+    {
+        if (!$date) {
+            $date = date('Y-m-d');
+        }
+        
+        $totalStudents = Student::where('school_id', $schoolId)
+                               ->where('status', 'active')
+                               ->count();
+        
+        $attendanceRecords = static::where('school_id', $schoolId)
+                                  ->where('attendance_date', $date)
+                                  ->where('attendance_type', 'student')
+                                  ->get();
+        
+        $summary = [
+            'total_students' => $totalStudents,
+            'marked' => count($attendanceRecords),
+            'not_marked' => $totalStudents - count($attendanceRecords),
+            'present' => 0,
+            'absent' => 0,
+            'leave' => 0,
+            'late' => 0
+        ];
+        
+        foreach ($attendanceRecords as $record) {
+            $summary[$record->status]++;
+        }
+        
+        $summary['attendance_percentage'] = $totalStudents > 0 
+            ? round(($summary['present'] / $totalStudents) * 100, 2) 
+            : 0;
+        
+        return $summary;
+    }
+
+    /**
      * Validate attendance data
      */
     public function validate(array $rules = []): array
     {
         $defaultRules = [
-            'student_id' => 'required|integer|exists:students,id',
+            'attendance_type' => 'required|in:student,staff',
+            'student_id' => 'required_if:attendance_type,student|integer|exists:students,id',
             'attendance_date' => 'required|date',
             'status' => 'required|in:present,absent,leave,late',
             'marked_by' => 'required|integer|exists:users,id',

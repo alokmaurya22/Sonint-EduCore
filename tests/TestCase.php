@@ -63,7 +63,7 @@ abstract class TestCase extends BaseTestCase
     protected function createTestSchema(): void
     {
         // Drop tables if they exist (for clean testing)
-        $tables = ['attendance', 'students', 'classes', 'users', 'schools'];
+        $tables = ['staff_attendance', 'attendance', 'students', 'classes', 'users', 'schools'];
         foreach ($tables as $table) {
             $this->db->execute("DROP TABLE IF EXISTS {$table}");
         }
@@ -151,6 +151,7 @@ abstract class TestCase extends BaseTestCase
         $this->db->execute("
             CREATE TABLE attendance (
                 id INT PRIMARY KEY AUTO_INCREMENT,
+                attendance_type ENUM('student', 'staff') DEFAULT 'student',
                 student_id INT,
                 teacher_id INT,
                 attendance_date DATE NOT NULL,
@@ -161,6 +162,26 @@ abstract class TestCase extends BaseTestCase
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
                 FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE,
+                FOREIGN KEY (marked_by) REFERENCES users(id) ON DELETE RESTRICT,
+                FOREIGN KEY (school_id) REFERENCES schools(id) ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+        ");
+
+        // Staff Attendance table
+        $this->db->execute("
+            CREATE TABLE staff_attendance (
+                id INT PRIMARY KEY AUTO_INCREMENT,
+                staff_id INT NOT NULL,
+                attendance_date DATE NOT NULL,
+                status ENUM('present', 'absent', 'leave', 'late', 'half_day') NOT NULL,
+                check_in_time TIME,
+                check_out_time TIME,
+                remarks TEXT,
+                marked_by INT NOT NULL,
+                school_id INT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                FOREIGN KEY (staff_id) REFERENCES users(id) ON DELETE CASCADE,
                 FOREIGN KEY (marked_by) REFERENCES users(id) ON DELETE RESTRICT,
                 FOREIGN KEY (school_id) REFERENCES schools(id) ON DELETE CASCADE
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci

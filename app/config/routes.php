@@ -171,6 +171,16 @@ $router->get('/students/export', 'App\Controllers\StudentController@export', ['a
 $router->get('/students/sections-by-class/{classId}', 'App\Controllers\StudentController@getSectionsByClass', ['auth', 'school_context']);
 $router->get('/students/statistics', 'App\Controllers\StudentController@getStatistics', ['auth', 'school_context']);
 
+// Attendance Management Routes (Protected)
+$router->get('/attendance', 'App\Controllers\AttendanceController@index', ['auth', 'school_context']);
+$router->get('/attendance/student-register', 'App\Controllers\AttendanceController@studentRegister', ['auth', 'school_context']);
+$router->get('/attendance/staff-register', 'App\Controllers\AttendanceController@staffRegister', ['auth', 'school_context']);
+
+// Attendance Marking (AJAX)
+$router->post('/attendance/mark-student', 'App\Controllers\AttendanceController@markStudentAttendance', ['auth', 'school_context']);
+$router->post('/attendance/mark-staff', 'App\Controllers\AttendanceController@markStaffAttendance', ['auth', 'school_context']);
+$router->post('/attendance/bulk-mark-student', 'App\Controllers\AttendanceController@bulkMarkStudentAttendance', ['auth', 'school_context']);
+
 // Initialize and register school-specific routes
 $schoolRouter = new \App\Core\SchoolRouter($router);
 $schoolRouter->registerSchoolRoutes();
