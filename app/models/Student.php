@@ -166,19 +166,167 @@ class Student extends Model
     }
 
     /**
-     * Search students
+     * Search students with advanced filters
      */
-    public static function search(string $term, int $schoolId): array
+    public static function search(string $term, int $schoolId, array $filters = []): array
     {
-        return static::where('school_id', $schoolId)
-                    ->where(function($query) use ($term) {
-                        $query->where('first_name', 'LIKE', "%{$term}%")
-                              ->orWhere('last_name', 'LIKE', "%{$term}%")
-                              ->orWhere('admission_number', 'LIKE', "%{$term}%");
-                    })
-                    ->where('status', 'active')
-                    ->limit(20)
-                    ->get();
+        $instance = new static();
+        $db = $instance->db;
+        
+        $sql = "SELECT * FROM {$instance->table} WHERE school_id = ?";
+        $bindings = [$schoolId];
+        
+        // Apply search term
+        if (!empty($term)) {
+            $sql .= " AND (first_name LIKE ? OR last_name LIKE ? OR admission_number LIKE ? OR guardian_name LIKE ? OR guardian_phone LIKE ?)";
+            $searchTerm = "%{$term}%";
+            $bindings = array_merge($bindings, [$searchTerm, $searchTerm, $searchTerm, $searchTerm, $searchTerm]);
+        }
+        
+        // Apply filters
+        if (!empty($filters['class_id'])) {
+            $sql .= " AND class_id = ?";
+            $bindings[] = $filters['class_id'];
+        }
+        
+        if (!empty($filters['section_id'])) {
+            $sql .= " AND section_id = ?";
+            $bindings[] = $filters['section_id'];
+        }
+        
+        if (!empty($filters['status'])) {
+            $sql .= " AND status = ?";
+            $bindings[] = $filters['status'];
+        }
+        
+        if (!empty($filters['gender'])) {
+            $sql .= " AND gender = ?";
+            $bindings[] = $filters['gender'];
+        }
+        
+        if (!empty($filters['admission_year'])) {
+            $sql .= " AND admission_date >= ? AND admission_date <= ?";
+            $bindings[] = $filters['admission_year'] . '-01-01';
+            $bindings[] = $filters['admission_year'] . '-12-31';
+        }
+        
+        if (!empty($filters['age_min'])) {
+            $maxBirthDate = date('Y-m-d', strtotime("-{$filters['age_min']} years"));
+            $sql .= " AND date_of_birth <= ?";
+            $bindings[] = $maxBirthDate;
+        }
+        
+        if (!empty($filters['age_max'])) {
+            $minBirthDate = date('Y-m-d', strtotime("-{$filters['age_max']} years"));
+            $sql .= " AND date_of_birth >= ?";
+            $bindings[] = $minBirthDate;
+        }
+        
+        $sql .= " ORDER BY first_name ASC LIMIT 100";
+        
+        $stmt = $db->prepare($sql);
+        $stmt->execute($bindings);
+        
+        $results = [];
+        while ($data = $stmt->fetch(PDO::FETCH_ASSOC)) {
+            $results[] = $instance->newFromBuilder($data);
+        }
+        
+        return $results;
+    }
+
+    /**
+     * Get students with pagination and filters
+     */
+    public static function searchWithPagination(array $filters = [], int $perPage = 20, int $page = 1): array
+    {
+        $instance = new static();
+        $db = $instance->db;
+        $schoolId = $filters['school_id'] ?? 0;
+        
+        // Build base query
+        $whereConditions = ["school_id = ?"];
+        $bindings = [$schoolId];
+        
+        // Apply search term
+        if (!empty($filters['search'])) {
+            $term = $filters['search'];
+            $whereConditions[] = "(first_name LIKE ? OR last_name LIKE ? OR admission_number LIKE ? OR guardian_name LIKE ? OR guardian_phone LIKE ?)";
+            $searchTerm = "%{$term}%";
+            $bindings = array_merge($bindings, [$searchTerm, $searchTerm, $searchTerm, $searchTerm, $searchTerm]);
+        }
+        
+        // Apply other filters
+        if (!empty($filters['class_id'])) {
+            $whereConditions[] = "class_id = ?";
+            $bindings[] = $filters['class_id'];
+        }
+        
+        if (!empty($filters['section_id'])) {
+            $whereConditions[] = "section_id = ?";
+            $bindings[] = $filters['section_id'];
+        }
+        
+        if (!empty($filters['status'])) {
+            $whereConditions[] = "status = ?";
+            $bindings[] = $filters['status'];
+        }
+        
+        if (!empty($filters['gender'])) {
+            $whereConditions[] = "gender = ?";
+            $bindings[] = $filters['gender'];
+        }
+        
+        if (!empty($filters['admission_year'])) {
+            $whereConditions[] = "admission_date >= ? AND admission_date <= ?";
+            $bindings[] = $filters['admission_year'] . '-01-01';
+            $bindings[] = $filters['admission_year'] . '-12-31';
+        }
+        
+        $whereClause = implode(' AND ', $whereConditions);
+        
+        // Get total count
+        $countSql = "SELECT COUNT(*) as total FROM {$instance->table} WHERE {$whereClause}";
+        $countStmt = $db->prepare($countSql);
+        $countStmt->execute($bindings);
+        $total = (int) $countStmt->fetch(PDO::FETCH_ASSOC)['total'];
+        
+        // Apply sorting
+        $sortBy = $filters['sort_by'] ?? 'first_name';
+        $sortOrder = $filters['sort_order'] ?? 'ASC';
+        
+        // Validate sort column to prevent SQL injection
+        $allowedSortColumns = ['first_name', 'last_name', 'admission_number', 'admission_date', 'roll_number', 'status'];
+        if (!in_array($sortBy, $allowedSortColumns)) {
+            $sortBy = 'first_name';
+        }
+        
+        $sortOrder = strtoupper($sortOrder) === 'DESC' ? 'DESC' : 'ASC';
+        
+        // Apply pagination
+        $offset = ($page - 1) * $perPage;
+        
+        // Build final query
+        $sql = "SELECT * FROM {$instance->table} WHERE {$whereClause} ORDER BY {$sortBy} {$sortOrder} LIMIT {$perPage} OFFSET {$offset}";
+        
+        $stmt = $db->prepare($sql);
+        $stmt->execute($bindings);
+        
+        // Convert to model instances
+        $models = [];
+        while ($data = $stmt->fetch(PDO::FETCH_ASSOC)) {
+            $models[] = $instance->newFromBuilder($data);
+        }
+        
+        return [
+            'data' => $models,
+            'total' => $total,
+            'per_page' => $perPage,
+            'current_page' => $page,
+            'last_page' => ceil($total / $perPage),
+            'from' => $offset + 1,
+            'to' => min($offset + $perPage, $total)
+        ];
     }
 
     /**
@@ -366,5 +514,185 @@ class Student extends Model
         $lastStudent = $query->orderBy('roll_number', 'DESC')->first();
         
         return $lastStudent ? $lastStudent->roll_number + 1 : 1;
+    }
+
+    /**
+     * Bulk promote students to next class
+     */
+    public static function bulkPromote(array $studentIds, int $newClassId, int $newSectionId = null): array
+    {
+        $results = ['success' => [], 'failed' => []];
+        
+        foreach ($studentIds as $studentId) {
+            try {
+                $student = static::find($studentId);
+                if ($student && $student->status === 'active') {
+                    $rollNumber = static::getNextRollNumber($newClassId, $newSectionId);
+                    $student->promote($newClassId, $newSectionId);
+                    $student->roll_number = $rollNumber;
+                    $student->save();
+                    
+                    $results['success'][] = [
+                        'id' => $studentId,
+                        'name' => $student->getFullName(),
+                        'new_roll' => $rollNumber
+                    ];
+                } else {
+                    $results['failed'][] = [
+                        'id' => $studentId,
+                        'reason' => 'Student not found or not active'
+                    ];
+                }
+            } catch (Exception $e) {
+                $results['failed'][] = [
+                    'id' => $studentId,
+                    'reason' => $e->getMessage()
+                ];
+            }
+        }
+        
+        return $results;
+    }
+
+    /**
+     * Bulk transfer students
+     */
+    public static function bulkTransfer(array $studentIds, int $newSchoolId, string $reason = ''): array
+    {
+        $results = ['success' => [], 'failed' => []];
+        
+        foreach ($studentIds as $studentId) {
+            try {
+                $student = static::find($studentId);
+                if ($student && $student->status === 'active') {
+                    $student->transfer($newSchoolId, $reason);
+                    
+                    $results['success'][] = [
+                        'id' => $studentId,
+                        'name' => $student->getFullName()
+                    ];
+                } else {
+                    $results['failed'][] = [
+                        'id' => $studentId,
+                        'reason' => 'Student not found or not active'
+                    ];
+                }
+            } catch (Exception $e) {
+                $results['failed'][] = [
+                    'id' => $studentId,
+                    'reason' => $e->getMessage()
+                ];
+            }
+        }
+        
+        return $results;
+    }
+
+    /**
+     * Bulk archive students
+     */
+    public static function bulkArchive(array $studentIds): array
+    {
+        $results = ['success' => [], 'failed' => []];
+        
+        foreach ($studentIds as $studentId) {
+            try {
+                $student = static::find($studentId);
+                if ($student) {
+                    $student->archive();
+                    
+                    $results['success'][] = [
+                        'id' => $studentId,
+                        'name' => $student->getFullName()
+                    ];
+                } else {
+                    $results['failed'][] = [
+                        'id' => $studentId,
+                        'reason' => 'Student not found'
+                    ];
+                }
+            } catch (Exception $e) {
+                $results['failed'][] = [
+                    'id' => $studentId,
+                    'reason' => $e->getMessage()
+                ];
+            }
+        }
+        
+        return $results;
+    }
+
+    /**
+     * Get students by admission year
+     */
+    public static function byAdmissionYear(int $year, int $schoolId): array
+    {
+        return static::forSchool($schoolId)
+                    ->where('admission_date', '>=', "{$year}-01-01")
+                    ->where('admission_date', '<=', "{$year}-12-31")
+                    ->orderBy('admission_date', 'ASC')
+                    ->get();
+    }
+
+    /**
+     * Get student statistics for dashboard
+     */
+    public static function getStatistics(int $schoolId): array
+    {
+        $total = static::forSchool($schoolId)->count();
+        $active = static::forSchool($schoolId)->where('status', '=', 'active')->count();
+        $transferred = static::forSchool($schoolId)->where('status', '=', 'transferred')->count();
+        $graduated = static::forSchool($schoolId)->where('status', '=', 'graduated')->count();
+        $dropped = static::forSchool($schoolId)->where('status', '=', 'dropped')->count();
+        
+        $maleCount = static::forSchool($schoolId)->where('gender', '=', 'male')->where('status', '=', 'active')->count();
+        $femaleCount = static::forSchool($schoolId)->where('gender', '=', 'female')->where('status', '=', 'active')->count();
+        
+        return [
+            'total' => $total,
+            'active' => $active,
+            'transferred' => $transferred,
+            'graduated' => $graduated,
+            'dropped' => $dropped,
+            'male' => $maleCount,
+            'female' => $femaleCount,
+            'gender_ratio' => $total > 0 ? round(($maleCount / $total) * 100, 1) : 0
+        ];
+    }
+
+    /**
+     * Export students data
+     */
+    public static function exportData(array $filters = [], string $format = 'csv'): array
+    {
+        $students = static::searchWithPagination($filters, 1000, 1); // Get up to 1000 records
+        
+        $data = [];
+        foreach ($students['data'] as $student) {
+            $class = $student->class();
+            $section = $student->section();
+            
+            $data[] = [
+                'admission_number' => $student->admission_number,
+                'first_name' => $student->first_name,
+                'last_name' => $student->last_name,
+                'full_name' => $student->getFullName(),
+                'date_of_birth' => $student->date_of_birth,
+                'age' => $student->getAge(),
+                'gender' => $student->gender,
+                'class' => $class ? $class->name : '',
+                'section' => $section ? $section->name : '',
+                'roll_number' => $student->roll_number,
+                'guardian_name' => $student->guardian_name,
+                'guardian_phone' => $student->guardian_phone,
+                'guardian_email' => $student->guardian_email,
+                'address' => $student->address,
+                'admission_date' => $student->admission_date,
+                'status' => $student->status,
+                'created_at' => $student->created_at
+            ];
+        }
+        
+        return $data;
     }
 }

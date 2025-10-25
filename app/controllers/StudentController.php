@@ -11,6 +11,9 @@ use App\Models\Student;
 use App\Models\User;
 use App\Models\School;
 use App\Models\SchoolClass;
+use App\Models\Section;
+use App\Core\Database;
+use PDO;
 use Exception;
 
 /**
@@ -30,7 +33,7 @@ class StudentController extends Controller
     }
 
     /**
-     * Display list of students
+     * Display list of students with advanced search and filtering
      */
     public function index(): void
     {
@@ -39,54 +42,61 @@ class StudentController extends Controller
         $user = $this->auth->user();
         $schoolId = $user->school_id;
         
-        // Get pagination parameters
+        // Get pagination and filter parameters
         $page = (int) $this->request->get('page', 1);
         $perPage = (int) $this->request->get('per_page', 20);
         $search = $this->request->get('search', '');
         $classId = $this->request->get('class_id', '');
-        $status = $this->request->get('status', 'active');
+        $sectionId = $this->request->get('section_id', '');
+        $status = $this->request->get('status', '');
+        $gender = $this->request->get('gender', '');
+        $admissionYear = $this->request->get('admission_year', '');
+        $sortBy = $this->request->get('sort_by', 'first_name');
+        $sortOrder = $this->request->get('sort_order', 'ASC');
         
-        // Build query
-        $query = Student::forSchool($schoolId);
+        // Prepare filters array
+        $filters = [
+            'school_id' => $schoolId,
+            'search' => $search,
+            'class_id' => $classId,
+            'section_id' => $sectionId,
+            'status' => $status,
+            'gender' => $gender,
+            'admission_year' => $admissionYear,
+            'sort_by' => $sortBy,
+            'sort_order' => $sortOrder
+        ];
         
-        // Apply filters
-        if ($search) {
-            $query->where(function($q) use ($search) {
-                $q->where('first_name', 'LIKE', "%{$search}%")
-                  ->orWhere('last_name', 'LIKE', "%{$search}%")
-                  ->orWhere('admission_number', 'LIKE', "%{$search}%");
-            });
-        }
+        // Get paginated results using new search method
+        $students = Student::searchWithPagination($filters, $perPage, $page);
         
-        if ($classId) {
-            $query->where('class_id', '=', $classId);
-        }
-        
-        if ($status) {
-            $query->where('status', '=', $status);
-        }
-        
-        // Get paginated results
-        $students = $query->orderBy('first_name', 'ASC')
-                         ->paginate($perPage, $page);
-        
-        // Get classes for filter dropdown
+        // Get classes and sections for filter dropdowns
         $classes = SchoolClass::forSchool($schoolId)->orderBy('name', 'ASC')->get();
+        $sections = Section::forSchool($schoolId)->orderBy('name', 'ASC')->get();
+        
+        // Get admission years for filter
+        $admissionYears = $this->getAdmissionYears($schoolId);
+        
+        // Get statistics
+        $statistics = Student::getStatistics($schoolId);
         
         $this->view('students/index', [
             'title' => 'Student Management',
             'students' => $students,
             'classes' => $classes,
-            'filters' => [
-                'search' => $search,
-                'class_id' => $classId,
-                'status' => $status
-            ],
+            'sections' => $sections,
+            'admission_years' => $admissionYears,
+            'statistics' => $statistics,
+            'filters' => array_filter($filters, function($value) {
+                return $value !== '' && $value !== null;
+            }),
             'pagination' => [
                 'current_page' => $page,
                 'per_page' => $perPage,
                 'total' => $students['total'],
-                'last_page' => $students['last_page']
+                'last_page' => $students['last_page'],
+                'from' => $students['from'],
+                'to' => $students['to']
             ]
         ]);
     }
@@ -524,6 +534,199 @@ class StudentController extends Controller
     }
 
     /**
+     * Bulk promote students
+     */
+    public function bulkPromote(): void
+    {
+        $this->requireAuth();
+        $this->requireRole('admin');
+        
+        try {
+            $studentIds = $this->request->post('student_ids', []);
+            $newClassId = (int) $this->request->post('class_id');
+            $newSectionId = $this->request->post('section_id') ? (int) $this->request->post('section_id') : null;
+            
+            if (empty($studentIds) || !$newClassId) {
+                throw new Exception('Student IDs and new class are required');
+            }
+            
+            $results = Student::bulkPromote($studentIds, $newClassId, $newSectionId);
+            
+            $this->json([
+                'success' => true,
+                'message' => count($results['success']) . ' students promoted successfully',
+                'results' => $results
+            ]);
+            
+        } catch (Exception $e) {
+            $this->json([
+                'success' => false,
+                'message' => 'Bulk promotion failed: ' . $e->getMessage()
+            ], 400);
+        }
+    }
+
+    /**
+     * Bulk transfer students
+     */
+    public function bulkTransfer(): void
+    {
+        $this->requireAuth();
+        $this->requireRole('admin');
+        
+        try {
+            $studentIds = $this->request->post('student_ids', []);
+            $newSchoolId = (int) $this->request->post('school_id');
+            $reason = $this->request->post('reason', '');
+            
+            if (empty($studentIds) || !$newSchoolId) {
+                throw new Exception('Student IDs and destination school are required');
+            }
+            
+            $results = Student::bulkTransfer($studentIds, $newSchoolId, $reason);
+            
+            $this->json([
+                'success' => true,
+                'message' => count($results['success']) . ' students transferred successfully',
+                'results' => $results
+            ]);
+            
+        } catch (Exception $e) {
+            $this->json([
+                'success' => false,
+                'message' => 'Bulk transfer failed: ' . $e->getMessage()
+            ], 400);
+        }
+    }
+
+    /**
+     * Bulk archive students
+     */
+    public function bulkArchive(): void
+    {
+        $this->requireAuth();
+        $this->requireRole('admin');
+        
+        try {
+            $studentIds = $this->request->post('student_ids', []);
+            
+            if (empty($studentIds)) {
+                throw new Exception('Student IDs are required');
+            }
+            
+            $results = Student::bulkArchive($studentIds);
+            
+            $this->json([
+                'success' => true,
+                'message' => count($results['success']) . ' students archived successfully',
+                'results' => $results
+            ]);
+            
+        } catch (Exception $e) {
+            $this->json([
+                'success' => false,
+                'message' => 'Bulk archive failed: ' . $e->getMessage()
+            ], 400);
+        }
+    }
+
+    /**
+     * Export students data
+     */
+    public function export(): void
+    {
+        $this->requireAuth();
+        
+        try {
+            $user = $this->auth->user();
+            $format = $this->request->get('format', 'csv');
+            
+            // Get filters from request
+            $filters = [
+                'school_id' => $user->school_id,
+                'search' => $this->request->get('search', ''),
+                'class_id' => $this->request->get('class_id', ''),
+                'section_id' => $this->request->get('section_id', ''),
+                'status' => $this->request->get('status', ''),
+                'gender' => $this->request->get('gender', ''),
+                'admission_year' => $this->request->get('admission_year', '')
+            ];
+            
+            $data = Student::exportData($filters, $format);
+            
+            if ($format === 'csv') {
+                $this->exportToCsv($data, 'students_' . date('Y-m-d_H-i-s') . '.csv');
+            } elseif ($format === 'excel') {
+                $this->exportToExcel($data, 'students_' . date('Y-m-d_H-i-s') . '.xlsx');
+            } else {
+                $this->json($data);
+            }
+            
+        } catch (Exception $e) {
+            $this->json([
+                'success' => false,
+                'message' => 'Export failed: ' . $e->getMessage()
+            ], 400);
+        }
+    }
+
+    /**
+     * Get sections by class (AJAX)
+     */
+    public function getSectionsByClass(int $classId): void
+    {
+        $this->requireAuth();
+        
+        try {
+            $user = $this->auth->user();
+            $sections = Section::where('class_id', '=', $classId)
+                              ->where('school_id', '=', $user->school_id)
+                              ->orderBy('name', 'ASC')
+                              ->get();
+            
+            $this->json([
+                'success' => true,
+                'sections' => array_map(function($section) {
+                    return [
+                        'id' => $section->id,
+                        'name' => $section->name
+                    ];
+                }, $sections)
+            ]);
+            
+        } catch (Exception $e) {
+            $this->json([
+                'success' => false,
+                'message' => 'Failed to get sections: ' . $e->getMessage()
+            ], 400);
+        }
+    }
+
+    /**
+     * Get student statistics (AJAX)
+     */
+    public function getStatistics(): void
+    {
+        $this->requireAuth();
+        
+        try {
+            $user = $this->auth->user();
+            $statistics = Student::getStatistics($user->school_id);
+            
+            $this->json([
+                'success' => true,
+                'statistics' => $statistics
+            ]);
+            
+        } catch (Exception $e) {
+            $this->json([
+                'success' => false,
+                'message' => 'Failed to get statistics: ' . $e->getMessage()
+            ], 400);
+        }
+    }
+
+    /**
      * Find student or fail with 404
      */
     private function findStudentOrFail(int $id): Student
@@ -591,5 +794,85 @@ class StudentController extends Controller
                 }
             }
         }
+    }
+
+    /**
+     * Get admission years for filter dropdown
+     */
+    private function getAdmissionYears(int $schoolId): array
+    {
+        $currentYear = (int) date('Y');
+        $years = [];
+        
+        // Get years from existing student records
+        $query = "SELECT DISTINCT YEAR(admission_date) as year FROM students WHERE school_id = ? ORDER BY year DESC";
+        $stmt = $this->container->get(Database::class)->prepare($query);
+        $stmt->execute([$schoolId]);
+        
+        while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+            if ($row['year']) {
+                $years[] = (int) $row['year'];
+            }
+        }
+        
+        // Add current year if not present
+        if (!in_array($currentYear, $years)) {
+            $years[] = $currentYear;
+        }
+        
+        // Sort in descending order
+        rsort($years);
+        
+        return $years;
+    }
+
+    /**
+     * Export data to CSV
+     */
+    private function exportToCsv(array $data, string $filename): void
+    {
+        header('Content-Type: text/csv');
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
+        
+        $output = fopen('php://output', 'w');
+        
+        // Write headers
+        if (!empty($data)) {
+            fputcsv($output, array_keys($data[0]));
+            
+            // Write data rows
+            foreach ($data as $row) {
+                fputcsv($output, $row);
+            }
+        }
+        
+        fclose($output);
+        exit;
+    }
+
+    /**
+     * Export data to Excel (basic CSV with .xlsx extension)
+     */
+    private function exportToExcel(array $data, string $filename): void
+    {
+        // For now, export as CSV with Excel MIME type
+        // In a full implementation, you would use a library like PhpSpreadsheet
+        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
+        
+        $output = fopen('php://output', 'w');
+        
+        // Write headers
+        if (!empty($data)) {
+            fputcsv($output, array_keys($data[0]));
+            
+            // Write data rows
+            foreach ($data as $row) {
+                fputcsv($output, $row);
+            }
+        }
+        
+        fclose($output);
+        exit;
     }
 }

@@ -161,6 +161,16 @@ $router->post('/students/{id}/archive', 'App\Controllers\StudentController@archi
 $router->get('/students/search', 'App\Controllers\StudentController@search', ['auth', 'school_context']);
 $router->get('/students/{id}/data', 'App\Controllers\StudentController@getData', ['auth', 'school_context']);
 
+// Bulk Student Management Actions
+$router->post('/students/bulk-promote', 'App\Controllers\StudentController@bulkPromote', ['auth', 'school_context']);
+$router->post('/students/bulk-transfer', 'App\Controllers\StudentController@bulkTransfer', ['auth', 'school_context']);
+$router->post('/students/bulk-archive', 'App\Controllers\StudentController@bulkArchive', ['auth', 'school_context']);
+
+// Student Export and Utility Routes
+$router->get('/students/export', 'App\Controllers\StudentController@export', ['auth', 'school_context']);
+$router->get('/students/sections-by-class/{classId}', 'App\Controllers\StudentController@getSectionsByClass', ['auth', 'school_context']);
+$router->get('/students/statistics', 'App\Controllers\StudentController@getStatistics', ['auth', 'school_context']);
+
 // Initialize and register school-specific routes
 $schoolRouter = new \App\Core\SchoolRouter($router);
 $schoolRouter->registerSchoolRoutes();
