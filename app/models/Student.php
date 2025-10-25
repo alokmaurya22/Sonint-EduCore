@@ -224,9 +224,8 @@ class Student extends Model
             return '/uploads/' . ltrim($this->photo_path, '/');
         }
         
-        // Return default avatar based on gender
-        $defaultAvatar = $this->gender === 'female' ? 'female-avatar.png' : 'male-avatar.png';
-        return '/assets/images/' . $defaultAvatar;
+        // Return default avatar
+        return '/assets/images/default-avatar.svg';
     }
 
     /**

@@ -100,7 +100,9 @@
 
 - [ ] 5. Student management module
 
-  - [-] 5.1 Create student models and controllers
+  - [x] 5.1 Create student models and controllers
+
+
 
     - Implement Student model with validation rules
     - Create StudentController with CRUD operations
@@ -108,7 +110,9 @@
     - Add changes to git and commit with message "Implement student models and controllers"
     - _Requirements: 1.1, 1.2, 1.3_
 
-  - [ ] 5.2 Build student registration and profile interface
+  - [-] 5.2 Build student registration and profile interface
+
+
     - Create responsive student registration form with Bootstrap 5
     - Implement photo upload with validation and resizing
     - Add guardian information and document upload functionality

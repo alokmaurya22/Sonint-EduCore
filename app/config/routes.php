@@ -145,6 +145,22 @@ $router->post('/schools/{id}/activate', 'App\Controllers\SchoolController@activa
 $router->post('/schools/{id}/mark-setup-fee-paid', 'App\Controllers\SchoolController@markSetupFeePaid', ['auth']);
 $router->get('/schools/{id}/config', 'App\Controllers\SchoolController@getConfig', ['auth']);
 
+// Student Management Routes (Protected)
+$router->get('/students', 'App\Controllers\StudentController@index', ['auth', 'school_context']);
+$router->get('/students/create', 'App\Controllers\StudentController@create', ['auth', 'school_context']);
+$router->post('/students', 'App\Controllers\StudentController@store', ['auth', 'csrf', 'school_context']);
+$router->get('/students/{id}', 'App\Controllers\StudentController@show', ['auth', 'school_context']);
+$router->get('/students/{id}/edit', 'App\Controllers\StudentController@edit', ['auth', 'school_context']);
+$router->post('/students/{id}', 'App\Controllers\StudentController@update', ['auth', 'csrf', 'school_context']);
+$router->delete('/students/{id}', 'App\Controllers\StudentController@destroy', ['auth', 'school_context']);
+
+// Student Management Actions (AJAX)
+$router->post('/students/{id}/promote', 'App\Controllers\StudentController@promote', ['auth', 'school_context']);
+$router->post('/students/{id}/transfer', 'App\Controllers\StudentController@transfer', ['auth', 'school_context']);
+$router->post('/students/{id}/archive', 'App\Controllers\StudentController@archive', ['auth', 'school_context']);
+$router->get('/students/search', 'App\Controllers\StudentController@search', ['auth', 'school_context']);
+$router->get('/students/{id}/data', 'App\Controllers\StudentController@getData', ['auth', 'school_context']);
+
 // Initialize and register school-specific routes
 $schoolRouter = new \App\Core\SchoolRouter($router);
 $schoolRouter->registerSchoolRoutes();
