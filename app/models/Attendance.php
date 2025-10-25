@@ -266,6 +266,189 @@ class Attendance extends Model
     }
 
     /**
+     * Get attendance trends for analytics
+     */
+    public static function getAttendanceTrends(int $schoolId, string $startDate, string $endDate, ?int $classId = null): array
+    {
+        $query = static::where('school_id', $schoolId)
+                      ->where('attendance_date', '>=', $startDate)
+                      ->where('attendance_date', '<=', $endDate)
+                      ->where('attendance_type', 'student');
+        
+        if ($classId) {
+            $query->join('students', 'attendance.student_id', '=', 'students.id')
+                  ->where('students.class_id', $classId);
+        }
+        
+        $records = $query->select('attendance_date', 'status')
+                        ->get();
+        
+        $trends = [];
+        $dates = [];
+        
+        // Generate date range
+        $current = new \DateTime($startDate);
+        $end = new \DateTime($endDate);
+        
+        while ($current <= $end) {
+            $dateStr = $current->format('Y-m-d');
+            $dates[] = $dateStr;
+            $trends[$dateStr] = [
+                'date' => $dateStr,
+                'present' => 0,
+                'absent' => 0,
+                'leave' => 0,
+                'late' => 0,
+                'total' => 0
+            ];
+            $current->add(new \DateInterval('P1D'));
+        }
+        
+        // Fill in actual data
+        foreach ($records as $record) {
+            if (isset($trends[$record->attendance_date])) {
+                $trends[$record->attendance_date][$record->status]++;
+                $trends[$record->attendance_date]['total']++;
+            }
+        }
+        
+        // Calculate percentages
+        foreach ($trends as &$trend) {
+            if ($trend['total'] > 0) {
+                $trend['percentage'] = round(($trend['present'] / $trend['total']) * 100, 2);
+            } else {
+                $trend['percentage'] = 0;
+            }
+        }
+        
+        return array_values($trends);
+    }
+
+    /**
+     * Get status distribution for analytics
+     */
+    public static function getStatusDistribution(int $schoolId, string $startDate, string $endDate, ?int $classId = null): array
+    {
+        $query = static::where('school_id', $schoolId)
+                      ->where('attendance_date', '>=', $startDate)
+                      ->where('attendance_date', '<=', $endDate)
+                      ->where('attendance_type', 'student');
+        
+        if ($classId) {
+            $query->join('students', 'attendance.student_id', '=', 'students.id')
+                  ->where('students.class_id', $classId);
+        }
+        
+        $records = $query->select('status')->get();
+        
+        $distribution = [
+            'present' => 0,
+            'absent' => 0,
+            'leave' => 0,
+            'late' => 0
+        ];
+        
+        foreach ($records as $record) {
+            $distribution[$record->status]++;
+        }
+        
+        $total = array_sum($distribution);
+        
+        // Calculate percentages
+        foreach ($distribution as $status => &$count) {
+            $percentage = $total > 0 ? round(($count / $total) * 100, 2) : 0;
+            $count = [
+                'count' => $count,
+                'percentage' => $percentage
+            ];
+        }
+        
+        return $distribution;
+    }
+
+    /**
+     * Get class-wise attendance summary
+     */
+    public static function getClassWiseSummary(int $schoolId, string $startDate, string $endDate): array
+    {
+        $query = static::join('students', 'attendance.student_id', '=', 'students.id')
+                      ->join('school_classes', 'students.class_id', '=', 'school_classes.id')
+                      ->where('attendance.school_id', $schoolId)
+                      ->where('attendance.attendance_date', '>=', $startDate)
+                      ->where('attendance.attendance_date', '<=', $endDate)
+                      ->where('attendance.attendance_type', 'student')
+                      ->select('school_classes.id', 'school_classes.name', 'attendance.status')
+                      ->get();
+        
+        $summary = [];
+        
+        foreach ($query as $record) {
+            $classId = $record->id;
+            $className = $record->name;
+            
+            if (!isset($summary[$classId])) {
+                $summary[$classId] = [
+                    'class_id' => $classId,
+                    'class_name' => $className,
+                    'present' => 0,
+                    'absent' => 0,
+                    'leave' => 0,
+                    'late' => 0,
+                    'total' => 0
+                ];
+            }
+            
+            $summary[$classId][$record->status]++;
+            $summary[$classId]['total']++;
+        }
+        
+        // Calculate percentages
+        foreach ($summary as &$class) {
+            if ($class['total'] > 0) {
+                $class['percentage'] = round(($class['present'] / $class['total']) * 100, 2);
+            } else {
+                $class['percentage'] = 0;
+            }
+        }
+        
+        return array_values($summary);
+    }
+
+    /**
+     * Get report data for export
+     */
+    public static function getReportData(int $schoolId, string $startDate, string $endDate, ?int $classId = null): array
+    {
+        $query = static::join('students', 'attendance.student_id', '=', 'students.id')
+                      ->join('school_classes', 'students.class_id', '=', 'school_classes.id')
+                      ->join('users', 'attendance.marked_by', '=', 'users.id')
+                      ->where('attendance.school_id', $schoolId)
+                      ->where('attendance.attendance_date', '>=', $startDate)
+                      ->where('attendance.attendance_date', '<=', $endDate)
+                      ->where('attendance.attendance_type', 'student');
+        
+        if ($classId) {
+            $query->where('students.class_id', $classId);
+        }
+        
+        return $query->select(
+                        'attendance.attendance_date',
+                        'students.admission_number',
+                        'students.first_name',
+                        'students.last_name',
+                        'school_classes.name as class_name',
+                        'attendance.status',
+                        'attendance.remarks',
+                        'users.username as marked_by_name'
+                      )
+                      ->selectRaw("CONCAT(students.first_name, ' ', students.last_name) as student_name")
+                      ->orderBy('attendance.attendance_date')
+                      ->orderBy('school_classes.name')
+                      ->orderBy('students.first_name')
+                      ->get();
+    }
+
+    /**
      * Validate attendance data
      */
     public function validate(array $rules = []): array

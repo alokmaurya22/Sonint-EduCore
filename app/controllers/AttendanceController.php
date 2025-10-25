@@ -212,6 +212,266 @@ class AttendanceController extends Controller
     }
 
     /**
+     * Upload CSV for bulk attendance
+     */
+    public function uploadCsv(Request $request)
+    {
+        $this->requireAuth();
+        
+        try {
+            // Validate file upload
+            if (!isset($_FILES['csv_file']) || $_FILES['csv_file']['error'] !== UPLOAD_ERR_OK) {
+                return $this->jsonError('No file uploaded or upload error occurred');
+            }
+            
+            $file = $_FILES['csv_file'];
+            
+            // Validate file type
+            $allowedTypes = ['text/csv', 'application/csv', 'text/plain'];
+            $finfo = finfo_open(FILEINFO_MIME_TYPE);
+            $mimeType = finfo_file($finfo, $file['tmp_name']);
+            finfo_close($finfo);
+            
+            if (!in_array($mimeType, $allowedTypes) && !str_ends_with($file['name'], '.csv')) {
+                return $this->jsonError('Invalid file type. Please upload a CSV file.');
+            }
+            
+            // Validate file size (max 5MB)
+            if ($file['size'] > 5 * 1024 * 1024) {
+                return $this->jsonError('File too large. Maximum size is 5MB.');
+            }
+            
+            $date = $request->get('date', date('Y-m-d'));
+            $results = $this->processCsvFile($file['tmp_name'], $date);
+            
+            return $this->jsonSuccess([
+                'message' => 'CSV processed successfully',
+                'results' => $results
+            ]);
+            
+        } catch (\Exception $e) {
+            return $this->jsonError($e->getMessage());
+        }
+    }
+
+    /**
+     * Get attendance analytics data
+     */
+    public function getAnalytics(Request $request)
+    {
+        $this->requireAuth();
+        
+        $schoolId = Auth::user()->school_id;
+        $period = $request->get('period', 'week'); // week, month, year
+        $classId = $request->get('class_id');
+        
+        try {
+            $analytics = $this->generateAnalytics($schoolId, $period, $classId);
+            return $this->jsonSuccess($analytics);
+        } catch (\Exception $e) {
+            return $this->jsonError($e->getMessage());
+        }
+    }
+
+    /**
+     * Export attendance report
+     */
+    public function exportReport(Request $request)
+    {
+        $this->requireAuth();
+        
+        $schoolId = Auth::user()->school_id;
+        $format = $request->get('format', 'csv'); // csv, pdf
+        $startDate = $request->get('start_date');
+        $endDate = $request->get('end_date');
+        $classId = $request->get('class_id');
+        
+        try {
+            if ($format === 'csv') {
+                return $this->exportCsvReport($schoolId, $startDate, $endDate, $classId);
+            } else {
+                return $this->exportPdfReport($schoolId, $startDate, $endDate, $classId);
+            }
+        } catch (\Exception $e) {
+            return $this->jsonError($e->getMessage());
+        }
+    }
+
+    /**
+     * Process CSV file for bulk attendance upload
+     */
+    private function processCsvFile(string $filePath, string $date): array
+    {
+        $results = [
+            'total_rows' => 0,
+            'successful' => 0,
+            'failed' => 0,
+            'errors' => []
+        ];
+        
+        $handle = fopen($filePath, 'r');
+        if (!$handle) {
+            throw new \Exception('Could not open CSV file');
+        }
+        
+        // Read header row
+        $header = fgetcsv($handle);
+        if (!$header || !$this->validateCsvHeader($header)) {
+            fclose($handle);
+            throw new \Exception('Invalid CSV format. Expected columns: admission_number, status, remarks');
+        }
+        
+        $schoolId = Auth::user()->school_id;
+        $markedBy = Auth::id();
+        
+        while (($row = fgetcsv($handle)) !== false) {
+            $results['total_rows']++;
+            
+            if (count($row) < 2) {
+                $results['failed']++;
+                $results['errors'][] = "Row {$results['total_rows']}: Insufficient columns";
+                continue;
+            }
+            
+            $admissionNumber = trim($row[0]);
+            $status = trim(strtolower($row[1]));
+            $remarks = isset($row[2]) ? trim($row[2]) : '';
+            
+            // Validate status
+            if (!in_array($status, ['present', 'absent', 'leave', 'late'])) {
+                $results['failed']++;
+                $results['errors'][] = "Row {$results['total_rows']}: Invalid status '{$status}'";
+                continue;
+            }
+            
+            // Find student by admission number
+            $student = Student::where('admission_number', $admissionNumber)
+                             ->where('school_id', $schoolId)
+                             ->where('status', 'active')
+                             ->first();
+            
+            if (!$student) {
+                $results['failed']++;
+                $results['errors'][] = "Row {$results['total_rows']}: Student not found with admission number '{$admissionNumber}'";
+                continue;
+            }
+            
+            try {
+                Attendance::markAttendance($student->id, $date, $status, $markedBy, $remarks);
+                $results['successful']++;
+            } catch (\Exception $e) {
+                $results['failed']++;
+                $results['errors'][] = "Row {$results['total_rows']}: {$e->getMessage()}";
+            }
+        }
+        
+        fclose($handle);
+        return $results;
+    }
+
+    /**
+     * Validate CSV header format
+     */
+    private function validateCsvHeader(array $header): bool
+    {
+        $expectedColumns = ['admission_number', 'status', 'remarks'];
+        $normalizedHeader = array_map('strtolower', array_map('trim', $header));
+        
+        return count(array_intersect($expectedColumns, $normalizedHeader)) >= 2;
+    }
+
+    /**
+     * Generate attendance analytics
+     */
+    private function generateAnalytics(int $schoolId, string $period, ?int $classId = null): array
+    {
+        $endDate = date('Y-m-d');
+        
+        switch ($period) {
+            case 'week':
+                $startDate = date('Y-m-d', strtotime('-7 days'));
+                break;
+            case 'month':
+                $startDate = date('Y-m-d', strtotime('-30 days'));
+                break;
+            case 'year':
+                $startDate = date('Y-m-d', strtotime('-365 days'));
+                break;
+            default:
+                $startDate = date('Y-m-d', strtotime('-7 days'));
+        }
+        
+        // Get daily attendance trends
+        $trends = Attendance::getAttendanceTrends($schoolId, $startDate, $endDate, $classId);
+        
+        // Get status distribution
+        $distribution = Attendance::getStatusDistribution($schoolId, $startDate, $endDate, $classId);
+        
+        // Get class-wise summary
+        $classSummary = Attendance::getClassWiseSummary($schoolId, $startDate, $endDate);
+        
+        return [
+            'period' => $period,
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+            'trends' => $trends,
+            'distribution' => $distribution,
+            'class_summary' => $classSummary
+        ];
+    }
+
+    /**
+     * Export CSV report
+     */
+    private function exportCsvReport(int $schoolId, string $startDate, string $endDate, ?int $classId = null)
+    {
+        $filename = "attendance_report_{$startDate}_to_{$endDate}.csv";
+        
+        header('Content-Type: text/csv');
+        header("Content-Disposition: attachment; filename=\"{$filename}\"");
+        
+        $output = fopen('php://output', 'w');
+        
+        // Write header
+        fputcsv($output, [
+            'Date',
+            'Admission Number',
+            'Student Name',
+            'Class',
+            'Status',
+            'Remarks',
+            'Marked By'
+        ]);
+        
+        // Get attendance records
+        $records = Attendance::getReportData($schoolId, $startDate, $endDate, $classId);
+        
+        foreach ($records as $record) {
+            fputcsv($output, [
+                $record->attendance_date,
+                $record->admission_number,
+                $record->student_name,
+                $record->class_name,
+                $record->status,
+                $record->remarks,
+                $record->marked_by_name
+            ]);
+        }
+        
+        fclose($output);
+        exit;
+    }
+
+    /**
+     * Export PDF report (placeholder - would need PDF library)
+     */
+    private function exportPdfReport(int $schoolId, string $startDate, string $endDate, ?int $classId = null)
+    {
+        // For now, return error - PDF export would require additional library
+        throw new \Exception('PDF export not yet implemented. Please use CSV export.');
+    }
+
+    /**
      * Get staff attendance summary
      */
     private function getStaffAttendanceSummary(int $schoolId, string $date): array

@@ -143,9 +143,12 @@
     - Add changes to git and commit with message "Add student module tests"
     - _Requirements: 1.1, 1.3, 1.4_
 
-- [-] 6. Attendance tracking module
+- [ ] 6. Attendance tracking module
 
-  - [-] 6.1 Create attendance models and daily register
+
+  - [x] 6.1 Create attendance models and daily register
+
+
 
     - Implement Attendance model with student and staff support
     - Create daily attendance register with color-coded status display
@@ -153,7 +156,8 @@
     - Add changes to git and commit with message "Create attendance models and daily register"
     - _Requirements: 2.1, 2.2_
 
-  - [ ] 6.2 Build attendance interface and CSV upload
+  - [-] 6.2 Build attendance interface and CSV upload
+
     - Create responsive attendance marking interface
     - Implement CSV bulk upload with validation and error reporting
     - Add attendance summary dashboard with charts
