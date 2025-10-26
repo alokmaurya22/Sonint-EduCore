@@ -79,59 +79,14 @@ $router->get('/change-password', 'App\Controllers\AuthController@showChangePassw
 $router->post('/change-password', 'App\Controllers\AuthController@changePassword', ['auth', 'csrf']);
 
 // Dashboard Routes (Protected by role)
-$router->get('/dashboard', function() {
-    // Generic dashboard - redirect based on role
-    $auth = Container::getInstance()->get(\App\Core\Auth::class);
-    if ($auth->check()) {
-        $user = $auth->user();
-        switch ($user->role) {
-            case 'admin':
-                header('Location: /admin/dashboard');
-                break;
-            case 'teacher':
-                header('Location: /teacher/dashboard');
-                break;
-            case 'parent':
-                header('Location: /parent/dashboard');
-                break;
-            case 'student':
-                header('Location: /student/dashboard');
-                break;
-            default:
-                echo "<h1>Welcome to Sonint EduCore</h1><p>Role: {$user->role}</p>";
-        }
-    } else {
-        header('Location: /login');
-    }
-}, ['auth']);
+$router->get('/dashboard', 'App\Controllers\DashboardController@index', ['auth', 'school_context']);
+$router->get('/dashboard/widget-data', 'App\Controllers\DashboardController@getWidgetData', ['auth', 'school_context']);
 
-// Admin Routes
-$router->group(['prefix' => 'admin', 'middleware' => ['auth']], function($router) {
-    $router->get('/dashboard', function() {
-        echo "<h1>Admin Dashboard</h1><p>Welcome to the admin panel</p>";
-    });
-});
-
-// Teacher Routes
-$router->group(['prefix' => 'teacher', 'middleware' => ['auth']], function($router) {
-    $router->get('/dashboard', function() {
-        echo "<h1>Teacher Dashboard</h1><p>Welcome to the teacher panel</p>";
-    });
-});
-
-// Parent Routes
-$router->group(['prefix' => 'parent', 'middleware' => ['auth']], function($router) {
-    $router->get('/dashboard', function() {
-        echo "<h1>Parent Dashboard</h1><p>Welcome to the parent panel</p>";
-    });
-});
-
-// Student Routes
-$router->group(['prefix' => 'student', 'middleware' => ['auth']], function($router) {
-    $router->get('/dashboard', function() {
-        echo "<h1>Student Dashboard</h1><p>Welcome to the student panel</p>";
-    });
-});
+// Role-specific Dashboard Routes
+$router->get('/admin/dashboard', 'App\Controllers\DashboardController@adminDashboard', ['auth', 'school_context']);
+$router->get('/teacher/dashboard', 'App\Controllers\DashboardController@teacherDashboard', ['auth', 'school_context']);
+$router->get('/parent/dashboard', 'App\Controllers\DashboardController@parentDashboard', ['auth', 'school_context']);
+$router->get('/student/dashboard', 'App\Controllers\DashboardController@studentDashboard', ['auth', 'school_context']);
 
 // School Management Routes (Super Admin only)
 $router->get('/schools', 'App\Controllers\SchoolController@index', ['auth']);
@@ -189,6 +144,32 @@ $router->get('/attendance/detailed-analytics', 'App\Controllers\AttendanceContro
 // Attendance Reporting
 $router->get('/attendance/monthly-report', 'App\Controllers\AttendanceController@monthlyReport', ['auth', 'school_context']);
 $router->get('/attendance/export', 'App\Controllers\AttendanceController@exportReport', ['auth', 'school_context']);
+
+// Analytics Routes (Protected)
+$router->get('/analytics', 'App\Controllers\AnalyticsController@index', ['auth', 'school_context']);
+$router->get('/analytics/attendance', 'App\Controllers\AnalyticsController@attendance', ['auth', 'school_context']);
+$router->get('/analytics/fee-collection', 'App\Controllers\AnalyticsController@feeCollection', ['auth', 'school_context']);
+$router->get('/analytics/student-performance', 'App\Controllers\AnalyticsController@studentPerformance', ['auth', 'school_context']);
+$router->get('/analytics/data', 'App\Controllers\AnalyticsController@getAnalyticsData', ['auth', 'school_context']);
+$router->get('/analytics/export', 'App\Controllers\AnalyticsController@exportData', ['auth', 'school_context']);
+
+// Report Routes (Protected)
+$router->get('/reports', 'App\Controllers\ReportController@index', ['auth', 'school_context']);
+$router->get('/reports/attendance', 'App\Controllers\ReportController@attendanceReport', ['auth', 'school_context']);
+$router->post('/reports/attendance', 'App\Controllers\ReportController@attendanceReport', ['auth', 'school_context']);
+$router->get('/reports/fee-collection', 'App\Controllers\ReportController@feeCollectionReport', ['auth', 'school_context']);
+$router->post('/reports/fee-collection', 'App\Controllers\ReportController@feeCollectionReport', ['auth', 'school_context']);
+$router->get('/reports/exam-performance', 'App\Controllers\ReportController@examPerformanceReport', ['auth', 'school_context']);
+$router->post('/reports/exam-performance', 'App\Controllers\ReportController@examPerformanceReport', ['auth', 'school_context']);
+$router->get('/reports/student-profile', 'App\Controllers\ReportController@studentProfileReport', ['auth', 'school_context']);
+$router->post('/reports/student-profile', 'App\Controllers\ReportController@studentProfileReport', ['auth', 'school_context']);
+$router->get('/reports/library', 'App\Controllers\ReportController@libraryReport', ['auth', 'school_context']);
+$router->post('/reports/library', 'App\Controllers\ReportController@libraryReport', ['auth', 'school_context']);
+$router->get('/reports/comprehensive', 'App\Controllers\ReportController@comprehensiveReport', ['auth', 'school_context']);
+$router->post('/reports/comprehensive', 'App\Controllers\ReportController@comprehensiveReport', ['auth', 'school_context']);
+$router->get('/reports/schedule', 'App\Controllers\ReportController@scheduleReport', ['auth', 'school_context']);
+$router->post('/reports/schedule', 'App\Controllers\ReportController@scheduleReport', ['auth', 'school_context']);
+$router->get('/reports/quick-export', 'App\Controllers\ReportController@quickExport', ['auth', 'school_context']);
 
 // Initialize and register school-specific routes
 $schoolRouter = new \App\Core\SchoolRouter($router);
