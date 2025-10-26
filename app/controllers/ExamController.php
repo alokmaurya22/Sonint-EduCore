@@ -9,6 +9,7 @@ use App\Models\Student;
 use App\Models\Subject;
 use App\Models\SchoolClass;
 use App\Services\ExamService;
+use App\Services\MarksheetService;
 use App\Core\Session;
 
 /**
@@ -18,11 +19,13 @@ use App\Core\Session;
 class ExamController extends Controller
 {
     private ExamService $examService;
+    private MarksheetService $marksheetService;
 
     public function __construct()
     {
         parent::__construct();
         $this->examService = new ExamService($this->db);
+        $this->marksheetService = new MarksheetService($this->db);
         
         // Ensure user is authenticated
         if (!Session::get('user_id')) {
@@ -383,5 +386,149 @@ class ExamController extends Controller
         $result = $this->examService->getStudentPerformanceAnalysis($studentId, $examId);
         
         $this->jsonResponse($result);
+    }
+
+    /**
+     * Generate and download student marksheet
+     */
+    public function downloadMarksheet(int $examId, int $studentId): void
+    {
+        $exam = Exam::find($examId);
+        
+        if (!$exam || $exam->school_id != Session::get('school_id')) {
+            Session::setFlash('error', 'Exam not found');
+            $this->redirect('/exams');
+        }
+
+        $result = $this->marksheetService->generateStudentMarksheet($examId, $studentId);
+        
+        if (!$result['success']) {
+            Session::setFlash('error', $result['message']);
+            $this->redirect('/exams/' . $examId);
+        }
+
+        $html = $this->marksheetService->generateMarksheetHTML($result['marksheet']);
+        
+        // Set headers for PDF download
+        header('Content-Type: text/html; charset=UTF-8');
+        header('Content-Disposition: inline; filename="marksheet_' . $studentId . '_' . $examId . '.html"');
+        
+        echo $html;
+        exit;
+    }
+
+    /**
+     * Download all marksheets for an exam
+     */
+    public function downloadAllMarksheets(int $examId): void
+    {
+        $exam = Exam::find($examId);
+        
+        if (!$exam || $exam->school_id != Session::get('school_id')) {
+            Session::setFlash('error', 'Exam not found');
+            $this->redirect('/exams');
+        }
+
+        $result = $this->marksheetService->generateClassMarksheet($examId);
+        
+        if (!$result['success']) {
+            Session::setFlash('error', $result['message']);
+            $this->redirect('/exams/' . $examId);
+        }
+
+        $html = $this->marksheetService->generateClassReportHTML($result['class_marksheet']);
+        
+        // Set headers for PDF download
+        header('Content-Type: text/html; charset=UTF-8');
+        header('Content-Disposition: inline; filename="class_report_' . $examId . '.html"');
+        
+        echo $html;
+        exit;
+    }
+
+    /**
+     * Export exam results to CSV
+     */
+    public function exportResults(int $examId): void
+    {
+        $exam = Exam::find($examId);
+        
+        if (!$exam || $exam->school_id != Session::get('school_id')) {
+            Session::setFlash('error', 'Exam not found');
+            $this->redirect('/exams');
+        }
+
+        $result = $this->marksheetService->exportResultsToCSV($examId);
+        
+        if (!$result['success']) {
+            Session::setFlash('error', $result['message']);
+            $this->redirect('/exams/' . $examId);
+        }
+
+        // Set headers for CSV download
+        header('Content-Type: text/csv; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="' . $result['filename'] . '"');
+        header('Pragma: no-cache');
+        header('Expires: 0');
+
+        // Output CSV
+        $output = fopen('php://output', 'w');
+        
+        foreach ($result['csv_data'] as $row) {
+            fputcsv($output, $row);
+        }
+        
+        fclose($output);
+        exit;
+    }
+
+    /**
+     * Generate subject-wise performance report
+     */
+    public function subjectReport(int $examId, int $subjectId): void
+    {
+        $exam = Exam::find($examId);
+        
+        if (!$exam || $exam->school_id != Session::get('school_id')) {
+            Session::setFlash('error', 'Exam not found');
+            $this->redirect('/exams');
+        }
+
+        $result = $this->marksheetService->generateSubjectReport($examId, $subjectId);
+        
+        if (!$result['success']) {
+            Session::setFlash('error', $result['message']);
+            $this->redirect('/exams/' . $examId);
+        }
+
+        $this->render('exams/subject_report', [
+            'title' => 'Subject Performance Report',
+            'report' => $result['subject_report']
+        ]);
+    }
+
+    /**
+     * Show marksheet preview
+     */
+    public function marksheetPreview(int $examId, int $studentId): void
+    {
+        $exam = Exam::find($examId);
+        
+        if (!$exam || $exam->school_id != Session::get('school_id')) {
+            Session::setFlash('error', 'Exam not found');
+            $this->redirect('/exams');
+        }
+
+        $result = $this->marksheetService->generateStudentMarksheet($examId, $studentId);
+        
+        if (!$result['success']) {
+            Session::setFlash('error', $result['message']);
+            $this->redirect('/exams/' . $examId);
+        }
+
+        $this->render('exams/marksheet_preview', [
+            'title' => 'Marksheet Preview',
+            'marksheet' => $result['marksheet']
+        ]);
     }
 }

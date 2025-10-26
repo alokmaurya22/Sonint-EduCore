@@ -241,7 +241,8 @@
     - Add changes to git and commit with message "Create exam models and scheduling system"
     - _Requirements: 4.1, 4.4, 4.5_
 
-  - [-] 8.2 Build marks entry and validation system
+  - [x] 8.2 Build marks entry and validation system
+
 
     - Create marks input interface with validation
     - Implement batch marks entry for multiple students
@@ -249,7 +250,8 @@
     - Add changes to git and commit with message "Build marks entry and validation system"
     - _Requirements: 4.2, 4.5_
 
-  - [ ] 8.3 Implement marksheet generation
+  - [-] 8.3 Implement marksheet generation
+
     - Create PDF marksheet generator with Bootstrap styling
     - Build performance analytics and ranking displays
     - Add subject-wise and class-wise performance reports
