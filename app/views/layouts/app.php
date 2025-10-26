@@ -14,6 +14,8 @@
     <!-- Custom CSS -->
     <link href="/assets/css/app.css" rel="stylesheet">
     <link href="/assets/css/components.css" rel="stylesheet">
+    <link href="/assets/css/mobile.css" rel="stylesheet">
+    <link href="/assets/css/performance.css" rel="stylesheet">
     
     <?php if (isset($additionalCSS)): ?>
         <?php foreach ($additionalCSS as $css): ?>
@@ -206,8 +208,10 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     
     <!-- Custom JS -->
+    <script src="/assets/js/browser-compatibility.js"></script>
     <script src="/assets/js/app.js"></script>
     <script src="/assets/js/components.js"></script>
+    <script src="/assets/js/mobile.js"></script>
     
     <?php if (isset($additionalJS)): ?>
         <?php foreach ($additionalJS as $js): ?>

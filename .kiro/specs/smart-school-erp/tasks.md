@@ -404,13 +404,15 @@
     - Add changes to git and commit with message "Create responsive layout and navigation"
     - _Requirements: 10.1, 10.3, 10.4, 10.5_
 
-  - [-] 12.2 Build common UI components
+  - [x] 12.2 Build common UI components
+
 
     - Create reusable Bootstrap components (cards, modals, forms)
     - Implement data tables with sorting, filtering, and pagination
     - Add form validation with real-time feedback
     - Add changes to git and commit with message "Build common UI components"
     - _Requirements: 10.1, 10.2_
+
 
   - [ ] 12.3 Optimize mobile responsiveness
     - Ensure all tables scroll horizontally on mobile devices
