@@ -1,11 +1,19 @@
 <?php
 /**
- * Student List/Index View
+ * Student List/Index View - Modernized with Components
  * Display list of students with search and filtering
  */
 
-$title = $title ?? 'Student Management';
-$showNavbar = true;
+$showSidebar = true;
+$pageTitle = 'Student Management';
+$additionalCSS = ['/assets/css/components.css'];
+$additionalJS = ['/assets/js/components.js'];
+
+// Include component helpers
+include_once __DIR__ . '/../components/card.php';
+include_once __DIR__ . '/../components/form.php';
+include_once __DIR__ . '/../components/table.php';
+include_once __DIR__ . '/../components/modal.php';
 ?>
 
 <div class="container-fluid py-4">
@@ -40,198 +48,103 @@ $showNavbar = true;
             <?php endif; ?>
 
             <!-- Statistics Cards -->
-            <div class="row mb-4">
-                <div class="col-md-3">
-                    <div class="card bg-primary text-white">
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between">
-                                <div>
-                                    <h4 class="mb-0"><?= $statistics['total'] ?></h4>
-                                    <p class="mb-0">Total Students</p>
-                                </div>
-                                <div class="align-self-center">
-                                    <i class="fas fa-users fa-2x"></i>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="card bg-success text-white">
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between">
-                                <div>
-                                    <h4 class="mb-0"><?= $statistics['active'] ?></h4>
-                                    <p class="mb-0">Active Students</p>
-                                </div>
-                                <div class="align-self-center">
-                                    <i class="fas fa-user-check fa-2x"></i>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="card bg-info text-white">
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between">
-                                <div>
-                                    <h4 class="mb-0"><?= $statistics['male'] ?></h4>
-                                    <p class="mb-0">Male Students</p>
-                                </div>
-                                <div class="align-self-center">
-                                    <i class="fas fa-male fa-2x"></i>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="card bg-warning text-white">
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between">
-                                <div>
-                                    <h4 class="mb-0"><?= $statistics['female'] ?></h4>
-                                    <p class="mb-0">Female Students</p>
-                                </div>
-                                <div class="align-self-center">
-                                    <i class="fas fa-female fa-2x"></i>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            <?php
+            renderTableStats([
+                [
+                    'icon' => 'fas fa-users',
+                    'value' => $statistics['total'],
+                    'label' => 'Total Students',
+                    'change' => null
+                ],
+                [
+                    'icon' => 'fas fa-user-check',
+                    'value' => $statistics['active'],
+                    'label' => 'Active Students',
+                    'change' => null
+                ],
+                [
+                    'icon' => 'fas fa-male',
+                    'value' => $statistics['male'],
+                    'label' => 'Male Students',
+                    'change' => null
+                ],
+                [
+                    'icon' => 'fas fa-female',
+                    'value' => $statistics['female'],
+                    'label' => 'Female Students',
+                    'change' => null
+                ]
+            ]);
+            ?>
 
             <!-- Advanced Search and Filter Section -->
-            <div class="card shadow-sm mb-4">
-                <div class="card-header">
-                    <h6 class="mb-0">
-                        <i class="fas fa-filter me-2"></i>Advanced Search & Filters
-                        <button class="btn btn-sm btn-outline-secondary float-end" type="button" data-bs-toggle="collapse" data-bs-target="#advancedFilters">
-                            <i class="fas fa-chevron-down"></i>
-                        </button>
-                    </h6>
-                </div>
-                <div class="card-body">
-                    <form method="GET" action="/students" id="searchForm">
+            <?php
+            renderCard([
+                'title' => 'Advanced Search & Filters',
+                'icon' => 'fas fa-filter',
+                'type' => 'modern',
+                'content' => '
+                    <form method="GET" action="/students" id="searchForm" class="needs-validation" novalidate>
                         <div class="row g-3 mb-3">
                             <div class="col-md-4">
-                                <label for="search" class="form-label">Search Students</label>
-                                <input type="text" 
-                                       class="form-control" 
-                                       id="search" 
-                                       name="search" 
-                                       value="<?= htmlspecialchars($filters['search'] ?? '') ?>"
-                                       placeholder="Name, admission number, guardian...">
+                                <div class="form-group-modern">
+                                    <label for="search" class="form-label-modern">Search Students</label>
+                                    <input type="text" 
+                                           class="form-control-modern" 
+                                           id="search" 
+                                           name="search" 
+                                           value="' . htmlspecialchars($filters['search'] ?? '') . '"
+                                           placeholder="Name, admission number, guardian...">
+                                </div>
                             </div>
                             <div class="col-md-2">
-                                <label for="class_id" class="form-label">Class</label>
-                                <select class="form-select" id="class_id" name="class_id">
-                                    <option value="">All Classes</option>
-                                    <?php foreach ($classes as $class): ?>
-                                        <option value="<?= $class->id ?>" 
-                                                <?= ($filters['class_id'] ?? '') == $class->id ? 'selected' : '' ?>>
-                                            <?= htmlspecialchars($class->name) ?>
-                                        </option>
-                                    <?php endforeach; ?>
-                                </select>
+                                <div class="form-group-modern">
+                                    <label for="class_id" class="form-label-modern">Class</label>
+                                    <select class="form-control-modern" id="class_id" name="class_id">
+                                        <option value="">All Classes</option>
+                                        ' . implode('', array_map(function($class) use ($filters) {
+                                            $selected = ($filters['class_id'] ?? '') == $class->id ? 'selected' : '';
+                                            return '<option value="' . $class->id . '" ' . $selected . '>' . htmlspecialchars($class->name) . '</option>';
+                                        }, $classes)) . '
+                                    </select>
+                                </div>
                             </div>
                             <div class="col-md-2">
-                                <label for="section_id" class="form-label">Section</label>
-                                <select class="form-select" id="section_id" name="section_id">
-                                    <option value="">All Sections</option>
-                                    <?php foreach ($sections as $section): ?>
-                                        <option value="<?= $section->id ?>" 
-                                                <?= ($filters['section_id'] ?? '') == $section->id ? 'selected' : '' ?>>
-                                            <?= htmlspecialchars($section->name) ?>
-                                        </option>
-                                    <?php endforeach; ?>
-                                </select>
+                                <div class="form-group-modern">
+                                    <label for="status" class="form-label-modern">Status</label>
+                                    <select class="form-control-modern" id="status" name="status">
+                                        <option value="">All Status</option>
+                                        <option value="active" ' . (($filters['status'] ?? '') === 'active' ? 'selected' : '') . '>Active</option>
+                                        <option value="transferred" ' . (($filters['status'] ?? '') === 'transferred' ? 'selected' : '') . '>Transferred</option>
+                                        <option value="graduated" ' . (($filters['status'] ?? '') === 'graduated' ? 'selected' : '') . '>Graduated</option>
+                                        <option value="dropped" ' . (($filters['status'] ?? '') === 'dropped' ? 'selected' : '') . '>Dropped</option>
+                                    </select>
+                                </div>
                             </div>
                             <div class="col-md-2">
-                                <label for="status" class="form-label">Status</label>
-                                <select class="form-select" id="status" name="status">
-                                    <option value="">All Status</option>
-                                    <option value="active" <?= ($filters['status'] ?? '') === 'active' ? 'selected' : '' ?>>Active</option>
-                                    <option value="transferred" <?= ($filters['status'] ?? '') === 'transferred' ? 'selected' : '' ?>>Transferred</option>
-                                    <option value="graduated" <?= ($filters['status'] ?? '') === 'graduated' ? 'selected' : '' ?>>Graduated</option>
-                                    <option value="dropped" <?= ($filters['status'] ?? '') === 'dropped' ? 'selected' : '' ?>>Dropped</option>
-                                </select>
+                                <div class="form-group-modern">
+                                    <label for="gender" class="form-label-modern">Gender</label>
+                                    <select class="form-control-modern" id="gender" name="gender">
+                                        <option value="">All Genders</option>
+                                        <option value="male" ' . (($filters['gender'] ?? '') === 'male' ? 'selected' : '') . '>Male</option>
+                                        <option value="female" ' . (($filters['gender'] ?? '') === 'female' ? 'selected' : '') . '>Female</option>
+                                        <option value="other" ' . (($filters['gender'] ?? '') === 'other' ? 'selected' : '') . '>Other</option>
+                                    </select>
+                                </div>
                             </div>
                             <div class="col-md-2">
-                                <label class="form-label">&nbsp;</label>
-                                <div class="d-grid">
-                                    <button type="submit" class="btn btn-primary">
+                                <div class="form-group-modern">
+                                    <label class="form-label-modern">&nbsp;</label>
+                                    <button type="submit" class="btn btn-modern btn-primary-modern w-100">
                                         <i class="fas fa-search me-2"></i>Search
                                     </button>
                                 </div>
                             </div>
                         </div>
-                        
-                        <!-- Advanced Filters (Collapsible) -->
-                        <div class="collapse" id="advancedFilters">
-                            <div class="row g-3 border-top pt-3">
-                                <div class="col-md-2">
-                                    <label for="gender" class="form-label">Gender</label>
-                                    <select class="form-select" id="gender" name="gender">
-                                        <option value="">All Genders</option>
-                                        <option value="male" <?= ($filters['gender'] ?? '') === 'male' ? 'selected' : '' ?>>Male</option>
-                                        <option value="female" <?= ($filters['gender'] ?? '') === 'female' ? 'selected' : '' ?>>Female</option>
-                                        <option value="other" <?= ($filters['gender'] ?? '') === 'other' ? 'selected' : '' ?>>Other</option>
-                                    </select>
-                                </div>
-                                <div class="col-md-2">
-                                    <label for="admission_year" class="form-label">Admission Year</label>
-                                    <select class="form-select" id="admission_year" name="admission_year">
-                                        <option value="">All Years</option>
-                                        <?php foreach ($admission_years as $year): ?>
-                                            <option value="<?= $year ?>" 
-                                                    <?= ($filters['admission_year'] ?? '') == $year ? 'selected' : '' ?>>
-                                                <?= $year ?>
-                                            </option>
-                                        <?php endforeach; ?>
-                                    </select>
-                                </div>
-                                <div class="col-md-2">
-                                    <label for="sort_by" class="form-label">Sort By</label>
-                                    <select class="form-select" id="sort_by" name="sort_by">
-                                        <option value="first_name" <?= ($filters['sort_by'] ?? 'first_name') === 'first_name' ? 'selected' : '' ?>>First Name</option>
-                                        <option value="last_name" <?= ($filters['sort_by'] ?? '') === 'last_name' ? 'selected' : '' ?>>Last Name</option>
-                                        <option value="admission_number" <?= ($filters['sort_by'] ?? '') === 'admission_number' ? 'selected' : '' ?>>Admission Number</option>
-                                        <option value="admission_date" <?= ($filters['sort_by'] ?? '') === 'admission_date' ? 'selected' : '' ?>>Admission Date</option>
-                                        <option value="roll_number" <?= ($filters['sort_by'] ?? '') === 'roll_number' ? 'selected' : '' ?>>Roll Number</option>
-                                    </select>
-                                </div>
-                                <div class="col-md-2">
-                                    <label for="sort_order" class="form-label">Sort Order</label>
-                                    <select class="form-select" id="sort_order" name="sort_order">
-                                        <option value="ASC" <?= ($filters['sort_order'] ?? 'ASC') === 'ASC' ? 'selected' : '' ?>>Ascending</option>
-                                        <option value="DESC" <?= ($filters['sort_order'] ?? '') === 'DESC' ? 'selected' : '' ?>>Descending</option>
-                                    </select>
-                                </div>
-                                <div class="col-md-2">
-                                    <label for="per_page" class="form-label">Per Page</label>
-                                    <select class="form-select" id="per_page" name="per_page">
-                                        <option value="10" <?= ($pagination['per_page'] ?? 20) == 10 ? 'selected' : '' ?>>10</option>
-                                        <option value="20" <?= ($pagination['per_page'] ?? 20) == 20 ? 'selected' : '' ?>>20</option>
-                                        <option value="50" <?= ($pagination['per_page'] ?? 20) == 50 ? 'selected' : '' ?>>50</option>
-                                        <option value="100" <?= ($pagination['per_page'] ?? 20) == 100 ? 'selected' : '' ?>>100</option>
-                                    </select>
-                                </div>
-                                <div class="col-md-2">
-                                    <label class="form-label">&nbsp;</label>
-                                    <div class="d-grid">
-                                        <a href="/students" class="btn btn-outline-secondary">
-                                            <i class="fas fa-times me-2"></i>Clear
-                                        </a>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
                     </form>
-                </div>
-            </div>
+                '
+            ]);
+            ?>
 
             <!-- Bulk Actions Bar (Hidden by default) -->
             <div class="card shadow-sm mb-3" id="bulkActionsBar" style="display: none;">
@@ -259,192 +172,93 @@ $showNavbar = true;
             </div>
 
             <!-- Students Table -->
-            <div class="card shadow-sm">
-                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
-                    <h5 class="card-title mb-0">
-                        <i class="fas fa-users me-2"></i>Students List
-                    </h5>
-                    <div class="d-flex align-items-center gap-3">
-                        <span class="badge bg-light text-dark">
-                            Showing <?= $pagination['from'] ?? 0 ?> to <?= $pagination['to'] ?? 0 ?> of <?= $pagination['total'] ?> students
-                        </span>
-                        <div class="btn-group btn-group-sm">
-                            <button type="button" class="btn btn-light" onclick="exportStudents('csv')" title="Export CSV">
-                                <i class="fas fa-file-csv"></i>
-                            </button>
-                            <button type="button" class="btn btn-light" onclick="exportStudents('excel')" title="Export Excel">
-                                <i class="fas fa-file-excel"></i>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-                <div class="card-body p-0">
-                    <?php if (empty($students['data'])): ?>
+            <?php
+            // Prepare table data
+            $tableData = [];
+            foreach ($students['data'] as $student) {
+                $class = $student->class();
+                $section = $student->section();
+                
+                $tableData[] = [
+                    'id' => $student->id,
+                    'photo' => $student->getPhotoUrl(),
+                    'name' => $student->getFullName(),
+                    'admission_number' => $student->admission_number,
+                    'roll_number' => $student->roll_number,
+                    'gender' => $student->gender,
+                    'age' => $student->getAge(),
+                    'class_name' => $class ? $class->name : 'Not Assigned',
+                    'section_name' => $section ? $section->name : '',
+                    'guardian_name' => $student->guardian_name,
+                    'guardian_phone' => $student->guardian_phone,
+                    'guardian_email' => $student->guardian_email,
+                    'status' => $student->status
+                ];
+            }
+            
+            // Define table columns
+            $columns = [
+                ['key' => 'photo', 'title' => 'Photo', 'format' => 'image', 'sortable' => false, 'class' => 'text-center'],
+                ['key' => 'name', 'title' => 'Student Details', 'sortable' => true],
+                ['key' => 'class_name', 'title' => 'Class & Section', 'sortable' => true],
+                ['key' => 'guardian_name', 'title' => 'Guardian', 'sortable' => true],
+                ['key' => 'status', 'title' => 'Status', 'format' => 'badge', 'badge_class' => [
+                    'active' => 'badge-status-active',
+                    'transferred' => 'badge-status-pending',
+                    'graduated' => 'badge-status-inactive',
+                    'dropped' => 'badge-status-inactive'
+                ], 'sortable' => true]
+            ];
+            
+            // Define table actions
+            $actions = [
+                [
+                    'text' => 'View',
+                    'url' => '/students/{id}',
+                    'icon' => 'fas fa-eye',
+                    'class' => 'btn-outline-primary',
+                    'title' => 'View Profile'
+                ],
+                [
+                    'text' => 'Edit',
+                    'url' => '/students/{id}/edit',
+                    'icon' => 'fas fa-edit',
+                    'class' => 'btn-outline-secondary',
+                    'title' => 'Edit Student'
+                ]
+            ];
+            
+            if (empty($students['data'])) {
+                renderCard([
+                    'title' => 'Students List',
+                    'icon' => 'fas fa-users',
+                    'type' => 'modern',
+                    'content' => '
                         <div class="text-center py-5">
                             <i class="fas fa-users fa-3x text-muted mb-3"></i>
                             <h5 class="text-muted">No students found</h5>
                             <p class="text-muted">
-                                <?php if (!empty($filters['search']) || !empty($filters['class_id']) || !empty($filters['status'])): ?>
-                                    Try adjusting your search filters or <a href="/students">view all students</a>.
-                                <?php else: ?>
-                                    <a href="/students/create" class="btn btn-primary">Add your first student</a>
-                                <?php endif; ?>
+                                ' . (!empty($filters['search']) || !empty($filters['class_id']) || !empty($filters['status']) ? 
+                                    'Try adjusting your search filters or <a href="/students">view all students</a>.' :
+                                    '<a href="/students/create" class="btn btn-modern btn-primary-modern">Add your first student</a>') . '
                             </p>
                         </div>
-                    <?php else: ?>
-                        <div class="table-responsive">
-                            <table class="table table-hover mb-0" id="studentsTable">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th width="40">
-                                            <input type="checkbox" id="selectAll" class="form-check-input" onchange="toggleSelectAll()">
-                                        </th>
-                                        <th width="60">Photo</th>
-                                        <th>Student Details</th>
-                                        <th>Class & Section</th>
-                                        <th>Guardian</th>
-                                        <th>Status</th>
-                                        <th width="120">Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <?php foreach ($students['data'] as $student): ?>
-                                        <tr data-student-id="<?= $student->id ?>">
-                                            <td>
-                                                <input type="checkbox" class="form-check-input student-checkbox" 
-                                                       value="<?= $student->id ?>" onchange="updateBulkActions()">
-                                            </td>
-                                            <td>
-                                                <img src="<?= htmlspecialchars($student->getPhotoUrl()) ?>" 
-                                                     alt="<?= htmlspecialchars($student->getFullName()) ?>" 
-                                                     class="rounded-circle" 
-                                                     style="width: 40px; height: 40px; object-fit: cover;">
-                                            </td>
-                                            <td>
-                                                <div>
-                                                    <strong><?= htmlspecialchars($student->getFullName()) ?></strong>
-                                                    <br>
-                                                    <small class="text-muted">
-                                                        <?= htmlspecialchars($student->admission_number) ?>
-                                                        <?php if ($student->roll_number): ?>
-                                                            | Roll: <?= $student->roll_number ?>
-                                                        <?php endif; ?>
-                                                    </small>
-                                                    <br>
-                                                    <small class="text-muted">
-                                                        <?= ucfirst($student->gender) ?>, Age: <?= $student->getAge() ?>
-                                                    </small>
-                                                </div>
-                                            </td>
-                                            <td>
-                                                <?php 
-                                                $class = $student->class();
-                                                $section = $student->section();
-                                                ?>
-                                                <?php if ($class): ?>
-                                                    <span class="badge bg-info">
-                                                        <?= htmlspecialchars($class->name) ?>
-                                                        <?php if ($section): ?>
-                                                            - <?= htmlspecialchars($section->name) ?>
-                                                        <?php endif; ?>
-                                                    </span>
-                                                <?php else: ?>
-                                                    <span class="badge bg-secondary">Not Assigned</span>
-                                                <?php endif; ?>
-                                            </td>
-                                            <td>
-                                                <div>
-                                                    <strong><?= htmlspecialchars($student->guardian_name) ?></strong>
-                                                    <br>
-                                                    <small class="text-muted">
-                                                        <i class="fas fa-phone fa-xs me-1"></i>
-                                                        <?= htmlspecialchars($student->guardian_phone) ?>
-                                                    </small>
-                                                    <?php if ($student->guardian_email): ?>
-                                                        <br>
-                                                        <small class="text-muted">
-                                                            <i class="fas fa-envelope fa-xs me-1"></i>
-                                                            <?= htmlspecialchars($student->guardian_email) ?>
-                                                        </small>
-                                                    <?php endif; ?>
-                                                </div>
-                                            </td>
-                                            <td>
-                                                <span class="badge bg-<?= $student->status === 'active' ? 'success' : ($student->status === 'transferred' ? 'warning' : 'secondary') ?>">
-                                                    <?= ucfirst($student->status) ?>
-                                                </span>
-                                            </td>
-                                            <td>
-                                                <div class="btn-group btn-group-sm">
-                                                    <a href="/students/<?= $student->id ?>" 
-                                                       class="btn btn-outline-primary btn-sm" 
-                                                       title="View Profile">
-                                                        <i class="fas fa-eye"></i>
-                                                    </a>
-                                                    <a href="/students/<?= $student->id ?>/edit" 
-                                                       class="btn btn-outline-secondary btn-sm" 
-                                                       title="Edit">
-                                                        <i class="fas fa-edit"></i>
-                                                    </a>
-                                                    <div class="btn-group btn-group-sm">
-                                                        <button type="button" 
-                                                                class="btn btn-outline-info btn-sm dropdown-toggle" 
-                                                                data-bs-toggle="dropdown" 
-                                                                title="Management Actions">
-                                                            <i class="fas fa-cog"></i>
-                                                        </button>
-                                                        <ul class="dropdown-menu">
-                                                            <li><a class="dropdown-item" href="#" onclick="promoteStudent(<?= $student->id ?>)">
-                                                                <i class="fas fa-level-up-alt me-2"></i>Promote
-                                                            </a></li>
-                                                            <li><a class="dropdown-item" href="#" onclick="transferStudent(<?= $student->id ?>)">
-                                                                <i class="fas fa-exchange-alt me-2"></i>Transfer
-                                                            </a></li>
-                                                            <li><a class="dropdown-item" href="#" onclick="archiveStudent(<?= $student->id ?>)">
-                                                                <i class="fas fa-archive me-2"></i>Archive
-                                                            </a></li>
-                                                            <li><hr class="dropdown-divider"></li>
-                                                            <li><a class="dropdown-item" href="#" onclick="showQuickActions(<?= $student->id ?>)">
-                                                                <i class="fas fa-bolt me-2"></i>Quick Actions
-                                                            </a></li>
-                                                        </ul>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    <?php endforeach; ?>
-                                </tbody>
-                            </table>
-                        </div>
-
-                        <!-- Pagination -->
-                        <?php if ($pagination['last_page'] > 1): ?>
-                            <div class="card-footer">
-                                <nav aria-label="Students pagination">
-                                    <ul class="pagination pagination-sm mb-0 justify-content-center">
-                                        <!-- Previous Page -->
-                                        <?php if ($pagination['current_page'] > 1): ?>
-                                            <li class="page-item">
-                                                <a class="page-link" href="?page=<?= $pagination['current_page'] - 1 ?>&<?= http_build_query(array_filter($filters)) ?>">
-                                                    <i class="fas fa-chevron-left"></i>
-                                                </a>
-                                            </li>
-                                        <?php endif; ?>
-
-                                        <!-- Page Numbers -->
-                                        <?php
-                                        $start = max(1, $pagination['current_page'] - 2);
-                                        $end = min($pagination['last_page'], $pagination['current_page'] + 2);
-                                        ?>
-
-                                        <?php if ($start > 1): ?>
-                                            <li class="page-item">
-                                                <a class="page-link" href="?page=1&<?= http_build_query(array_filter($filters)) ?>">1</a>
-                                            </li>
-                                            <?php if ($start > 2): ?>
-                                                <li class="page-item disabled">
-                                                    <span class="page-link">...</span>
-                                                </li>
+                    '
+                ]);
+            } else {
+                renderDataTable([
+                    'id' => 'studentsTable',
+                    'columns' => $columns,
+                    'data' => $tableData,
+                    'sortable' => true,
+                    'searchable' => true,
+                    'exportable' => true,
+                    'refreshable' => true,
+                    'refresh_url' => '/students/refresh',
+                    'actions' => $actions
+                ]);
+            }
+            ?>
                                             <?php endif; ?>
                                         <?php endif; ?>
 
@@ -496,131 +310,93 @@ $showNavbar = true;
     </div>
 </div>
 
-<!-- Quick Actions Modal -->
-<div class="modal fade" id="quickActionsModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">Quick Actions</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="d-grid gap-2">
-                    <a href="#" id="markAttendanceBtn" class="btn btn-outline-primary">
-                        <i class="fas fa-check me-2"></i>Mark Attendance
-                    </a>
-                    <a href="#" id="collectFeesBtn" class="btn btn-outline-success">
-                        <i class="fas fa-money-bill me-2"></i>Collect Fees
-                    </a>
-                    <a href="#" id="enterMarksBtn" class="btn btn-outline-info">
-                        <i class="fas fa-graduation-cap me-2"></i>Enter Marks
-                    </a>
-                    <a href="#" id="generateReportBtn" class="btn btn-outline-secondary">
-                        <i class="fas fa-file-alt me-2"></i>Generate Report
-                    </a>
-                </div>
-            </div>
+<?php
+// Render Quick Actions Modal
+renderModal([
+    'id' => 'quickActionsModal',
+    'title' => 'Quick Actions',
+    'content' => '
+        <div class="d-grid gap-2">
+            <a href="#" id="markAttendanceBtn" class="btn btn-modern btn-outline-modern">
+                <i class="fas fa-check me-2"></i>Mark Attendance
+            </a>
+            <a href="#" id="collectFeesBtn" class="btn btn-modern btn-success-modern">
+                <i class="fas fa-money-bill me-2"></i>Collect Fees
+            </a>
+            <a href="#" id="enterMarksBtn" class="btn btn-modern btn-outline-modern">
+                <i class="fas fa-graduation-cap me-2"></i>Enter Marks
+            </a>
+            <a href="#" id="generateReportBtn" class="btn btn-modern btn-outline-modern">
+                <i class="fas fa-file-alt me-2"></i>Generate Report
+            </a>
         </div>
-    </div>
-</div>
+    '
+]);
 
-<!-- Bulk Promote Modal -->
-<div class="modal fade" id="bulkPromoteModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">Bulk Promote Students</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <form id="bulkPromoteForm">
-                <div class="modal-body">
-                    <div class="mb-3">
-                        <label for="promoteClassId" class="form-label">Promote to Class</label>
-                        <select class="form-select" id="promoteClassId" name="class_id" required>
-                            <option value="">Select Class</option>
-                            <?php foreach ($classes as $class): ?>
-                                <option value="<?= $class->id ?>"><?= htmlspecialchars($class->name) ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                    <div class="mb-3">
-                        <label for="promoteSectionId" class="form-label">Section (Optional)</label>
-                        <select class="form-select" id="promoteSectionId" name="section_id">
-                            <option value="">Select Section</option>
-                        </select>
-                    </div>
-                    <div class="alert alert-info">
-                        <i class="fas fa-info-circle me-2"></i>
-                        <span id="promoteStudentCount">0</span> students will be promoted.
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Promote Students</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
+// Render Bulk Promote Modal
+renderFormModal([
+    'id' => 'bulkPromoteModal',
+    'title' => 'Bulk Promote Students',
+    'form_action' => '/students/bulk-promote',
+    'fields' => [
+        [
+            'type' => 'select',
+            'name' => 'class_id',
+            'label' => 'Promote to Class',
+            'required' => true,
+            'placeholder' => 'Select Class',
+            'options' => array_column($classes, 'name', 'id')
+        ],
+        [
+            'type' => 'select',
+            'name' => 'section_id',
+            'label' => 'Section (Optional)',
+            'placeholder' => 'Select Section',
+            'options' => []
+        ]
+    ],
+    'submit_text' => 'Promote Students',
+    'cancel_text' => 'Cancel'
+]);
 
-<!-- Bulk Transfer Modal -->
-<div class="modal fade" id="bulkTransferModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">Bulk Transfer Students</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <form id="bulkTransferForm">
-                <div class="modal-body">
-                    <div class="mb-3">
-                        <label for="transferSchoolId" class="form-label">Transfer to School</label>
-                        <select class="form-select" id="transferSchoolId" name="school_id" required>
-                            <option value="">Select School</option>
-                            <!-- Schools will be loaded via AJAX -->
-                        </select>
-                    </div>
-                    <div class="mb-3">
-                        <label for="transferReason" class="form-label">Reason for Transfer</label>
-                        <textarea class="form-control" id="transferReason" name="reason" rows="3" placeholder="Optional reason for transfer"></textarea>
-                    </div>
-                    <div class="alert alert-warning">
-                        <i class="fas fa-exclamation-triangle me-2"></i>
-                        <span id="transferStudentCount">0</span> students will be transferred. This action cannot be undone.
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-warning">Transfer Students</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
+// Render Bulk Transfer Modal
+renderFormModal([
+    'id' => 'bulkTransferModal',
+    'title' => 'Bulk Transfer Students',
+    'form_action' => '/students/bulk-transfer',
+    'fields' => [
+        [
+            'type' => 'select',
+            'name' => 'school_id',
+            'label' => 'Transfer to School',
+            'required' => true,
+            'placeholder' => 'Select School',
+            'options' => []
+        ],
+        [
+            'type' => 'textarea',
+            'name' => 'reason',
+            'label' => 'Reason for Transfer',
+            'placeholder' => 'Optional reason for transfer'
+        ]
+    ],
+    'submit_text' => 'Transfer Students',
+    'cancel_text' => 'Cancel'
+]);
 
-<!-- Bulk Archive Modal -->
-<div class="modal fade" id="bulkArchiveModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">Bulk Archive Students</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="alert alert-warning">
-                    <i class="fas fa-exclamation-triangle me-2"></i>
-                    Are you sure you want to archive <span id="archiveStudentCount">0</span> students? 
-                    This will mark them as graduated and they will no longer appear in active student lists.
-                </div>
-                <p class="text-muted">Archived students can still be accessed through the "Graduated" status filter.</p>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-warning" onclick="executeBulkArchive()">Archive Students</button>
-            </div>
-        </div>
-    </div>
-</div>
+// Render Bulk Archive Confirmation Modal
+renderConfirmModal([
+    'id' => 'bulkArchiveModal',
+    'title' => 'Bulk Archive Students',
+    'message' => 'Are you sure you want to archive the selected students? This will mark them as graduated and they will no longer appear in active student lists.',
+    'confirm_text' => 'Archive Students',
+    'cancel_text' => 'Cancel',
+    'confirm_class' => 'btn-warning-modern'
+]);
+
+// Render modal scripts
+renderModalScript();
+?>
 
 <!-- Custom JavaScript -->
 <script>

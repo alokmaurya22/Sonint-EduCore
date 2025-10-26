@@ -13,6 +13,7 @@
     
     <!-- Custom CSS -->
     <link href="/assets/css/app.css" rel="stylesheet">
+    <link href="/assets/css/components.css" rel="stylesheet">
     
     <?php if (isset($additionalCSS)): ?>
         <?php foreach ($additionalCSS as $css): ?>
@@ -206,6 +207,7 @@
     
     <!-- Custom JS -->
     <script src="/assets/js/app.js"></script>
+    <script src="/assets/js/components.js"></script>
     
     <?php if (isset($additionalJS)): ?>
         <?php foreach ($additionalJS as $js): ?>

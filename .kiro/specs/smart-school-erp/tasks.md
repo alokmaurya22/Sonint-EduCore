@@ -395,7 +395,8 @@
 
 - [ ] 12. Frontend UI/UX implementation
 
-  - [-] 12.1 Create responsive layout and navigation
+  - [x] 12.1 Create responsive layout and navigation
+
 
     - Implement Bootstrap 5 responsive layout with sidebar navigation
     - Create collapsible sidebar and mobile hamburger menu
@@ -403,7 +404,8 @@
     - Add changes to git and commit with message "Create responsive layout and navigation"
     - _Requirements: 10.1, 10.3, 10.4, 10.5_
 
-  - [ ] 12.2 Build common UI components
+  - [-] 12.2 Build common UI components
+
     - Create reusable Bootstrap components (cards, modals, forms)
     - Implement data tables with sorting, filtering, and pagination
     - Add form validation with real-time feedback
