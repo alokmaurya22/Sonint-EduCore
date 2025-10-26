@@ -58,6 +58,17 @@ $router->get('/health', function() {
     ]);
 });
 
+// API Documentation (Swagger UI)
+$router->get('/docs', function() {
+    header('Location: swagger-ui.html');
+    exit;
+});
+
+$router->get('/api/docs', function() {
+    header('Location: swagger-ui.html');
+    exit;
+});
+
 // Authentication Routes (API)
 $router->get('/api/login', 'App\Controllers\AuthController@showLogin');
 $router->post('/api/login', 'App\Controllers\AuthController@login');

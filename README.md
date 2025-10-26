@@ -2,6 +2,8 @@
 
 A comprehensive RESTful API for school and coaching institute management. This is a **backend-only** implementation providing APIs for student management, attendance tracking, fee management, examinations, and more.
 
+> 📖 **Want complete details?** See [SOFTWARE-OVERVIEW.md](SOFTWARE-OVERVIEW.md) for full feature list and system overview.
+
 ## Features
 
 - **Student Management**: Complete student lifecycle from admission to graduation
@@ -11,7 +13,20 @@ A comprehensive RESTful API for school and coaching institute management. This i
 - **Library Management**: Book catalog and inventory tracking
 - **Multi-School Support**: Single system supporting multiple institutions
 - **Role-Based Access**: Secure access control for different user types
-- **Responsive Design**: Mobile-friendly interface using Bootstrap 5
+- **API Documentation**: Swagger UI for interactive API documentation
+
+## API Documentation
+
+Access the interactive API documentation:
+
+- **Swagger UI**: `http://localhost/Sonint-projects/Sonint_EduCore/public/docs`
+- **Swagger UI (Alternate)**: `http://localhost/Sonint-projects/Sonint_EduCore/public/api/docs`
+
+The Swagger UI provides:
+- Interactive API testing
+- Complete endpoint documentation
+- Request/response schemas
+- Authentication testing
 
 ## Technology Stack
 

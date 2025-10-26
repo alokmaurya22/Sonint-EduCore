@@ -3,6 +3,18 @@
 ## Overview
 This is a RESTful API-only implementation. All endpoints return JSON responses.
 
+## Interactive API Documentation
+
+**Access Swagger UI:** 
+- `/docs` or `/api/docs`
+
+The Swagger UI provides interactive API testing with:
+- Complete API endpoint documentation
+- Try It Out functionality
+- Request/response examples
+- Schema definitions
+- Authentication testing
+
 ## Base URL
 ```
 http://localhost/Sonint-projects/Sonint_EduCore/public

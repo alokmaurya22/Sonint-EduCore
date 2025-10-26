@@ -1,0 +1,502 @@
+openapi: 3.0.0
+info:
+  title: Sonint EduCore API
+  description: A comprehensive RESTful API for school and coaching institute management
+  version: 1.0.0
+  contact:
+    name: Sonint EduCore
+    email: support@sonint.in
+  license:
+    name: MIT
+
+servers:
+  - url: http://localhost/Sonint-projects/Sonint_EduCore/public
+    description: Local Development Server
+  - url: /Sonint-projects/Sonint_EduCore/public
+    description: Relative Path
+
+paths:
+  /:
+    get:
+      summary: Get API Information
+      description: Returns API information and available endpoints
+      tags:
+        - General
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  authenticated:
+                    type: boolean
+                  user:
+                    type: object
+                    nullable: true
+                  version:
+                    type: string
+
+  /health:
+    get:
+      summary: Health Check
+      description: Check API health status
+      tags:
+        - General
+      responses:
+        '200':
+          description: API is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  timestamp:
+                    type: string
+                  services:
+                    type: object
+
+  /api/login:
+    get:
+      summary: Get Login Status
+      description: Check current authentication status
+      tags:
+        - Authentication
+      responses:
+        '200':
+          description: Authentication status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      authenticated:
+                        type: boolean
+                      message:
+                        type: string
+
+    post:
+      summary: User Login
+      description: Authenticate user and create session
+      tags:
+        - Authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - identifier
+                - password
+              properties:
+                identifier:
+                  type: string
+                  description: Username or email
+                  example: admin
+                password:
+                  type: string
+                  format: password
+                  example: password
+                remember:
+                  type: boolean
+                  example: false
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      user:
+                        $ref: '#/components/schemas/User'
+                      token:
+                        type: string
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/logout:
+    post:
+      summary: User Logout
+      description: Terminate user session
+      tags:
+        - Authentication
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Logout successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+
+  /api/profile:
+    get:
+      summary: Get User Profile
+      description: Retrieve authenticated user profile
+      tags:
+        - Profile
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: User profile
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      user:
+                        $ref: '#/components/schemas/User'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    post:
+      summary: Update Profile
+      description: Update user profile information
+      tags:
+        - Profile
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - username
+                - email
+              properties:
+                username:
+                  type: string
+                  example: john_doe
+                email:
+                  type: string
+                  format: email
+                  example: john@example.com
+      responses:
+        '200':
+          description: Profile updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/change-password:
+    get:
+      summary: Get Change Password Info
+      description: Get information about changing password
+      tags:
+        - Profile
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Information about password change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+
+    post:
+      summary: Change Password
+      description: Update user password
+      tags:
+        - Profile
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - current_password
+                - new_password
+                - new_password_confirmation
+              properties:
+                current_password:
+                  type: string
+                  format: password
+                  example: old_password
+                new_password:
+                  type: string
+                  format: password
+                  minLength: 8
+                  example: new_password
+                new_password_confirmation:
+                  type: string
+                  format: password
+                  example: new_password
+      responses:
+        '200':
+          description: Password changed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '400':
+          description: Validation error or wrong current password
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/forgot-password:
+    get:
+      summary: Get Forgot Password Info
+      description: Get information about password reset
+      tags:
+        - Authentication
+      responses:
+        '200':
+          description: Information about password reset
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+
+    post:
+      summary: Request Password Reset
+      description: Request password reset token
+      tags:
+        - Authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: user@example.com
+      responses:
+        '200':
+          description: Password reset token sent
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      token:
+                        type: string
+                      reset_url:
+                        type: string
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/reset-password:
+    get:
+      summary: Get Reset Password Info
+      description: Get information about resetting password with token
+      tags:
+        - Authentication
+      parameters:
+        - name: token
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Reset password information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+
+    post:
+      summary: Reset Password
+      description: Reset password using token
+      tags:
+        - Authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - token
+                - password
+                - password_confirmation
+              properties:
+                token:
+                  type: string
+                  example: reset_token_here
+                password:
+                  type: string
+                  format: password
+                  minLength: 8
+                  example: new_password
+                password_confirmation:
+                  type: string
+                  format: password
+                  example: new_password
+      responses:
+        '200':
+          description: Password reset successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '400':
+          description: Validation error or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: PHPSESSID
+      description: Session-based authentication using cookies
+
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        username:
+          type: string
+          example: admin
+        email:
+          type: string
+          format: email
+          example: admin@example.com
+        role:
+          type: string
+          nullable: true
+          example: admin
+        created_at:
+          type: string
+          format: date-time
+          example: "2024-01-01T00:00:00Z"
+
+    Success:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Success"
+        data:
+          type: object
+          additionalProperties: true
+
+    Error:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: "Error message"
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+          example:
+            field_name:
+              - "Error message"
+
+tags:
+  - name: General
+    description: General API endpoints
+  - name: Authentication
+    description: Authentication and authorization endpoints
+  - name: Profile
+    description: User profile management endpoints
+
