@@ -250,7 +250,8 @@
     - Add changes to git and commit with message "Build marks entry and validation system"
     - _Requirements: 4.2, 4.5_
 
-  - [-] 8.3 Implement marksheet generation
+  - [x] 8.3 Implement marksheet generation
+
 
     - Create PDF marksheet generator with Bootstrap styling
     - Build performance analytics and ranking displays
@@ -258,7 +259,8 @@
     - Add changes to git and commit with message "Implement marksheet generation"
     - _Requirements: 4.3, 4.4, 7.4_
 
-  - [ ] 8.4 Create examination module tests
+  - [-] 8.4 Create examination module tests
+
     - Test exam scheduling and conflict detection
     - Test marks calculation and marksheet generation
     - Add changes to git and commit with message "Add examination module tests"
