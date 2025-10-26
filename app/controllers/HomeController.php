@@ -21,20 +21,23 @@ class HomeController extends Controller
     }
 
     /**
-     * Main home page
+     * Main home page - API endpoint
      */
     public function index()
     {
-        // If user is logged in, redirect to dashboard
-        if ($this->auth->check()) {
-            $this->redirect('/dashboard');
-            return;
-        }
-
-        // If not logged in, show welcome page
-        $this->view->render('home/welcome', [
-            'title' => 'Welcome to Sonint EduCore',
-            'showSidebar' => false
-        ], 'app');
+        $user = $this->auth->check() ? $this->auth->user() : null;
+        
+        $this->success([
+            'message' => 'Welcome to Sonint EduCore API',
+            'authenticated' => $user !== null,
+            'user' => $user ? [
+                'id' => $user->id,
+                'username' => $user->username,
+                'email' => $user->email,
+                'role' => $user->role->name ?? null
+            ] : null,
+            'version' => '1.0.0',
+            'endpoints' => '/api/docs'
+        ]);
     }
 }

@@ -18,8 +18,9 @@ $router->middleware('csrf', CsrfMiddleware::class);
 $router->middleware('role', RoleMiddleware::class);
 $router->middleware('school_context', \App\Core\SchoolContextMiddleware::class);
 
-// Home route - redirect to dashboard or login
+// Home route - API info
 $router->get('/', 'App\Controllers\HomeController@index');
+$router->get('/api', 'App\Controllers\HomeController@index');
 
 // Test route to verify routing works
 $router->get('/test', function() {
@@ -57,22 +58,22 @@ $router->get('/health', function() {
     ]);
 });
 
-// Authentication Routes
-$router->get('/login', 'App\Controllers\AuthController@showLogin');
-$router->post('/login', 'App\Controllers\AuthController@login', ['csrf']);
-$router->post('/logout', 'App\Controllers\AuthController@logout', ['auth']);
+// Authentication Routes (API)
+$router->get('/api/login', 'App\Controllers\AuthController@showLogin');
+$router->post('/api/login', 'App\Controllers\AuthController@login');
+$router->post('/api/logout', 'App\Controllers\AuthController@logout', ['auth']);
 
-// Password Reset Routes
-$router->get('/forgot-password', 'App\Controllers\AuthController@showForgotPassword');
-$router->post('/forgot-password', 'App\Controllers\AuthController@forgotPassword', ['csrf']);
-$router->get('/reset-password', 'App\Controllers\AuthController@showResetPassword');
-$router->post('/reset-password', 'App\Controllers\AuthController@resetPassword', ['csrf']);
+// Password Reset Routes (API)
+$router->get('/api/forgot-password', 'App\Controllers\AuthController@showForgotPassword');
+$router->post('/api/forgot-password', 'App\Controllers\AuthController@forgotPassword');
+$router->get('/api/reset-password', 'App\Controllers\AuthController@showResetPassword');
+$router->post('/api/reset-password', 'App\Controllers\AuthController@resetPassword');
 
-// Profile Management Routes (Protected)
-$router->get('/profile', 'App\Controllers\AuthController@showProfile', ['auth']);
-$router->post('/profile', 'App\Controllers\AuthController@updateProfile', ['auth', 'csrf']);
-$router->get('/change-password', 'App\Controllers\AuthController@showChangePassword', ['auth']);
-$router->post('/change-password', 'App\Controllers\AuthController@changePassword', ['auth', 'csrf']);
+// Profile Management Routes (Protected API)
+$router->get('/api/profile', 'App\Controllers\AuthController@showProfile', ['auth']);
+$router->post('/api/profile', 'App\Controllers\AuthController@updateProfile', ['auth']);
+$router->get('/api/change-password', 'App\Controllers\AuthController@showChangePassword', ['auth']);
+$router->post('/api/change-password', 'App\Controllers\AuthController@changePassword', ['auth']);
 
 // Dashboard Routes (Protected by role)
 $router->get('/dashboard', 'App\Controllers\DashboardController@index', ['auth', 'school_context']);

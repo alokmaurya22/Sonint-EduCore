@@ -1,6 +1,6 @@
-# Sonint EduCore - Smart School ERP System
+# Sonint EduCore - Smart School ERP System (API Only)
 
-A comprehensive web-based ERP system designed for schools and coaching institutes to digitize their operations including admissions, attendance tracking, fee management, examinations, and teacher-parent communication.
+A comprehensive RESTful API for school and coaching institute management. This is a **backend-only** implementation providing APIs for student management, attendance tracking, fee management, examinations, and more.
 
 ## Features
 
@@ -17,7 +17,7 @@ A comprehensive web-based ERP system designed for schools and coaching institute
 
 - **Backend**: PHP 8+ with custom MVC framework
 - **Database**: MySQL 8.0+ with PDO
-- **Frontend**: HTML5, CSS3, Bootstrap 5, JavaScript
+- **API**: RESTful JSON API
 - **Architecture**: Modular MVC with dependency injection
 
 ## Project Structure
@@ -25,13 +25,12 @@ A comprehensive web-based ERP system designed for schools and coaching institute
 ```
 sonint-educore/
 ├── app/
-│   ├── controllers/          # Application controllers
+│   ├── controllers/          # API controllers (JSON responses)
 │   ├── models/              # Data models
-│   ├── views/               # View templates
+│   ├── services/            # Business logic services
 │   ├── config/              # Configuration files
 │   └── core/                # Framework core classes
 ├── public/
-│   ├── assets/              # CSS, JS, images
 │   ├── uploads/             # User uploaded files
 │   └── index.php            # Application entry point
 ├── database/

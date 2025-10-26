@@ -23,17 +23,17 @@ class View
     }
 
     /**
-     * Render a view template
+     * Render a view template (now returns JSON for API)
      */
     public function render(string $template, array $data = [], string $layout = null): void
     {
-        $this->data = array_merge($this->data, $data);
-        
-        if ($layout) {
-            $this->renderWithLayout($template, $layout);
-        } else {
-            $this->renderTemplate($template);
-        }
+        // Since we're now API-only, just return JSON
+        http_response_code(200);
+        header('Content-Type: application/json');
+        echo json_encode([
+            'success' => true,
+            'data' => array_merge($this->data, $data)
+        ]);
     }
 
     /**

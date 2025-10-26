@@ -22,11 +22,12 @@ abstract class Controller
     }
 
     /**
-     * Render a view with data
+     * Render a view with data (redirects to JSON for API)
      */
     protected function render(string $template, array $data = []): void
     {
-        $this->view->render($template, $data);
+        // API-only: return JSON instead of views
+        $this->success($data);
     }
 
     /**
@@ -34,7 +35,8 @@ abstract class Controller
      */
     protected function view(string $template, array $data = []): void
     {
-        $this->render($template, $data);
+        // API-only: return JSON instead of views
+        $this->success($data);
     }
 
     /**

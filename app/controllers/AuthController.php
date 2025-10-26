@@ -8,9 +8,9 @@ use App\Core\Request;
 use App\Core\Validator;
 use App\Models\User;
 use Exception;
-/**
 
- * Authentication Controller
+/**
+ * Authentication Controller - API Only
  * Handles user login, logout, password reset, and account management
  */
 class AuthController extends Controller
@@ -24,34 +24,22 @@ class AuthController extends Controller
     }
 
     /**
-     * Show login form
+     * Get authentication status
      */
     public function showLogin(): void
     {
-        // Redirect if already authenticated
-        if ($this->auth->check()) {
-            $this->redirectToDashboard();
-            return;
-        }
-
-        $this->view('auth/login', [
-            'title' => 'Login - Sonint EduCore',
-            'csrf_token' => $this->session->getCsrfToken()
+        $this->success([
+            'authenticated' => $this->auth->check(),
+            'message' => $this->auth->check() ? 'Already logged in' : 'Please login'
         ]);
     }
 
     /**
-     * Handle login attempt
+     * Handle login attempt - API
      */
     public function login(): void
     {
         try {
-            // Validate CSRF token
-            if (!$this->session->verifyCsrfToken($this->request->post('csrf_token', ''))) {
-                throw new Exception('Invalid security token. Please try again.');
-            }
-
-            // Validate input
             $validator = new Validator($this->request->all());
             $errors = $validator->validate([
                 'identifier' => 'required|string|max:100',
@@ -60,9 +48,7 @@ class AuthController extends Controller
             ]);
 
             if (!empty($errors)) {
-                $this->session->flash('errors', $errors);
-                $this->session->flash('old_input', $this->request->except(['password', 'csrf_token']));
-                $this->redirect('/login');
+                $this->error('Validation failed', $errors);
                 return;
             }
 
@@ -70,70 +56,57 @@ class AuthController extends Controller
             $password = $this->request->post('password');
             $remember = $this->request->post('remember', false);
 
-            // Attempt authentication
             if ($this->auth->attempt($identifier, $password, $remember)) {
-                // Successful login
-                $this->session->flash('success', 'Welcome back, ' . $this->auth->user()->username . '!');
-                
-                // Redirect to intended page or dashboard
-                $intended = $this->session->get('intended_url', '/dashboard');
-                $this->session->remove('intended_url');
-                $this->redirect($intended);
+                $user = $this->auth->user();
+                $this->success([
+                    'user' => [
+                        'id' => $user->id,
+                        'username' => $user->username,
+                        'email' => $user->email,
+                        'role' => $user->role->name ?? null
+                    ],
+                    'token' => $this->session->getId()
+                ], 'Login successful');
             } else {
-                // Failed login
-                $this->session->flash('error', 'Invalid credentials. Please check your email/username and password.');
-                $this->session->flash('old_input', $this->request->except(['password', 'csrf_token']));
-                $this->redirect('/login');
+                $this->error('Invalid credentials', [], 401);
             }
-
         } catch (Exception $e) {
-            $this->session->flash('error', $e->getMessage());
-            $this->session->flash('old_input', $this->request->except(['password', 'csrf_token']));
-            $this->redirect('/login');
+            $this->error($e->getMessage());
         }
     }
 
     /**
-     * Handle logout
+     * Handle logout - API
      */
     public function logout(): void
     {
         $this->auth->logout();
-        $this->session->flash('success', 'You have been logged out successfully.');
-        $this->redirect('/login');
+        $this->success([], 'Logged out successfully');
     }
 
     /**
-     * Show forgot password form
+     * Forgot password status
      */
     public function showForgotPassword(): void
     {
-        $this->view('auth/forgot-password', [
-            'title' => 'Forgot Password - Sonint EduCore',
-            'csrf_token' => $this->session->getCsrfToken()
+        $this->success([
+            'message' => 'Send POST request with email to request password reset'
         ]);
     }
 
     /**
-     * Handle forgot password request
+     * Handle forgot password request - API
      */
     public function forgotPassword(): void
     {
         try {
-            // Validate CSRF token
-            if (!$this->session->verifyCsrfToken($this->request->post('csrf_token', ''))) {
-                throw new Exception('Invalid security token. Please try again.');
-            }
-
-            // Validate input
             $validator = new Validator($this->request->all());
             $errors = $validator->validate([
                 'email' => 'required|email|max:100'
             ]);
 
             if (!empty($errors)) {
-                $this->session->flash('errors', $errors);
-                $this->redirect('/forgot-password');
+                $this->error('Validation failed', $errors);
                 return;
             }
 
@@ -141,58 +114,43 @@ class AuthController extends Controller
             $token = $this->auth->generatePasswordResetToken($email);
 
             if ($token) {
-                // In a real application, you would send this via email
-                // For now, we'll just show it in the session flash
                 $resetUrl = $this->request->getBaseUrl() . '/reset-password?token=' . $token;
-                
-                $this->session->flash('success', 
-                    'Password reset instructions have been sent to your email. ' .
-                    'Reset URL: ' . $resetUrl
-                );
+                $this->success([
+                    'token' => $token,
+                    'reset_url' => $resetUrl
+                ], 'Password reset token generated');
             } else {
-                $this->session->flash('error', 'No account found with that email address.');
+                $this->error('No account found with that email address');
             }
-
-            $this->redirect('/forgot-password');
-
         } catch (Exception $e) {
-            $this->session->flash('error', $e->getMessage());
-            $this->redirect('/forgot-password');
+            $this->error($e->getMessage());
         }
     }
 
     /**
-     * Show reset password form
+     * Show reset password form info
      */
     public function showResetPassword(): void
     {
         $token = $this->request->get('token');
         
         if (!$token) {
-            $this->session->flash('error', 'Invalid reset token.');
-            $this->redirect('/forgot-password');
+            $this->error('Invalid reset token');
             return;
         }
 
-        $this->view('auth/reset-password', [
-            'title' => 'Reset Password - Sonint EduCore',
+        $this->success([
             'token' => $token,
-            'csrf_token' => $this->session->getCsrfToken()
+            'message' => 'Send POST request with token and new password'
         ]);
     }
 
     /**
-     * Handle password reset
+     * Handle password reset - API
      */
     public function resetPassword(): void
     {
         try {
-            // Validate CSRF token
-            if (!$this->session->verifyCsrfToken($this->request->post('csrf_token', ''))) {
-                throw new Exception('Invalid security token. Please try again.');
-            }
-
-            // Validate input
             $validator = new Validator($this->request->all());
             $errors = $validator->validate([
                 'token' => 'required|string',
@@ -201,74 +159,55 @@ class AuthController extends Controller
             ]);
 
             if (!empty($errors)) {
-                $this->session->flash('errors', $errors);
-                $this->redirect('/reset-password?token=' . $this->request->post('token'));
+                $this->error('Validation failed', $errors);
                 return;
             }
 
             $token = $this->request->post('token');
             $password = $this->request->post('password');
 
-            // Validate password strength
             $passwordErrors = $this->auth->validatePassword($password);
             if (!empty($passwordErrors)) {
-                $this->session->flash('errors', ['password' => $passwordErrors]);
-                $this->redirect('/reset-password?token=' . $token);
+                $this->error('Password validation failed', ['password' => $passwordErrors]);
                 return;
             }
 
-            // Reset password
             if ($this->auth->resetPassword($token, $password)) {
-                $this->session->flash('success', 'Your password has been reset successfully. You can now log in with your new password.');
-                $this->redirect('/login');
+                $this->success([], 'Password reset successfully');
             } else {
-                $this->session->flash('error', 'Invalid or expired reset token. Please request a new password reset.');
-                $this->redirect('/forgot-password');
+                $this->error('Invalid or expired reset token');
             }
-
         } catch (Exception $e) {
-            $this->session->flash('error', $e->getMessage());
-            $this->redirect('/reset-password?token=' . $this->request->post('token', ''));
+            $this->error($e->getMessage());
         }
     }
 
     /**
-     * Show change password form
+     * Change password info
      */
     public function showChangePassword(): void
     {
-        // Require authentication
         if (!$this->auth->check()) {
-            $this->session->set('intended_url', '/change-password');
-            $this->redirect('/login');
+            $this->error('Authentication required', [], 401);
             return;
         }
 
-        $this->view('auth/change-password', [
-            'title' => 'Change Password - Sonint EduCore',
-            'user' => $this->auth->user(),
-            'csrf_token' => $this->session->getCsrfToken()
+        $this->success([
+            'message' => 'Send POST request with current_password and new_password'
         ]);
     }
 
     /**
-     * Handle password change
+     * Handle password change - API
      */
     public function changePassword(): void
     {
-        // Require authentication
         if (!$this->auth->check()) {
-            $this->redirect('/login');
+            $this->error('Authentication required', [], 401);
             return;
         }
 
         try {
-            // Validate CSRF token
-            if (!$this->session->verifyCsrfToken($this->request->post('csrf_token', ''))) {
-                throw new Exception('Invalid security token. Please try again.');
-            }
-
-            // Validate input
             $validator = new Validator($this->request->all());
             $errors = $validator->validate([
                 'current_password' => 'required|string',
@@ -277,68 +216,58 @@ class AuthController extends Controller
             ]);
 
             if (!empty($errors)) {
-                $this->session->flash('errors', $errors);
-                $this->redirect('/change-password');
+                $this->error('Validation failed', $errors);
                 return;
             }
 
             $currentPassword = $this->request->post('current_password');
             $newPassword = $this->request->post('new_password');
 
-            // Change password
             if ($this->auth->changePassword($currentPassword, $newPassword)) {
-                $this->session->flash('success', 'Your password has been changed successfully.');
-                $this->redirect('/dashboard');
+                $this->success([], 'Password changed successfully');
             } else {
-                $this->session->flash('error', 'Current password is incorrect.');
-                $this->redirect('/change-password');
+                $this->error('Current password is incorrect');
             }
-
         } catch (Exception $e) {
-            $this->session->flash('error', $e->getMessage());
-            $this->redirect('/change-password');
+            $this->error($e->getMessage());
         }
     }
 
     /**
-     * Show user profile
+     * Show user profile - API
      */
     public function showProfile(): void
     {
-        // Require authentication
         if (!$this->auth->check()) {
-            $this->session->set('intended_url', '/profile');
-            $this->redirect('/login');
+            $this->error('Authentication required', [], 401);
             return;
         }
 
-        $this->view('auth/profile', [
-            'title' => 'Profile - Sonint EduCore',
-            'user' => $this->auth->user(),
-            'csrf_token' => $this->session->getCsrfToken()
+        $user = $this->auth->user();
+        $this->success([
+            'user' => [
+                'id' => $user->id,
+                'username' => $user->username,
+                'email' => $user->email,
+                'role' => $user->role->name ?? null,
+                'created_at' => $user->created_at
+            ]
         ]);
     }
 
     /**
-     * Handle profile update
+     * Handle profile update - API
      */
     public function updateProfile(): void
     {
-        // Require authentication
         if (!$this->auth->check()) {
-            $this->redirect('/login');
+            $this->error('Authentication required', [], 401);
             return;
         }
 
         try {
-            // Validate CSRF token
-            if (!$this->session->verifyCsrfToken($this->request->post('csrf_token', ''))) {
-                throw new Exception('Invalid security token. Please try again.');
-            }
-
             $user = $this->auth->user();
 
-            // Validate input
             $validator = new Validator($this->request->all());
             $errors = $validator->validate([
                 'username' => 'required|string|max:50|unique:users,username,' . $user->id,
@@ -346,47 +275,23 @@ class AuthController extends Controller
             ]);
 
             if (!empty($errors)) {
-                $this->session->flash('errors', $errors);
-                $this->redirect('/profile');
+                $this->error('Validation failed', $errors);
                 return;
             }
 
-            // Update user
             $user->username = $this->request->post('username');
             $user->email = $this->request->post('email');
             $user->save();
 
-            $this->session->flash('success', 'Profile updated successfully.');
-            $this->redirect('/profile');
-
+            $this->success([
+                'user' => [
+                    'id' => $user->id,
+                    'username' => $user->username,
+                    'email' => $user->email
+                ]
+            ], 'Profile updated successfully');
         } catch (Exception $e) {
-            $this->session->flash('error', $e->getMessage());
-            $this->redirect('/profile');
-        }
-    }
-
-    /**
-     * Redirect to appropriate dashboard based on user role
-     */
-    private function redirectToDashboard(): void
-    {
-        $user = $this->auth->user();
-        
-        switch ($user->role) {
-            case 'admin':
-                $this->redirect('/admin/dashboard');
-                break;
-            case 'teacher':
-                $this->redirect('/teacher/dashboard');
-                break;
-            case 'parent':
-                $this->redirect('/parent/dashboard');
-                break;
-            case 'student':
-                $this->redirect('/student/dashboard');
-                break;
-            default:
-                $this->redirect('/dashboard');
+            $this->error($e->getMessage());
         }
     }
 }
