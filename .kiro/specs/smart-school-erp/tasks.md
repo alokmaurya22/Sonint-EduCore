@@ -190,7 +190,8 @@
 - [-] 7. Fee management and payment system
 
 
-  - [-] 7.1 Implement fee models and structure
+  - [x] 7.1 Implement fee models and structure
+
 
     - Create Fee and Transaction models with proper relationships
     - Implement fee type management (Tuition, Exam, Transport, etc.)
@@ -198,7 +199,8 @@
     - Add changes to git and commit with message "Implement fee models and structure"
     - _Requirements: 3.1, 3.4_
 
-  - [ ] 7.2 Build payment gateway integration
+  - [-] 7.2 Build payment gateway integration
+
     - Create PaymentGateway interface and implementations for UPI/GPay/Paytm
     - Implement payment initiation and verification workflows
     - Add transaction logging and receipt generation
