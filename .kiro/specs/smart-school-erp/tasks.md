@@ -108,8 +108,7 @@
 
     - Implement Student model with validation rules
     - Create StudentController with CRUD operations
-    - Add file upload handling for photos and documents
-    - Add changes to git and commit with message "Implement student models and controllers"
+    - Add6nges to git and commit with message "Implement student models and controllers"
     - _Requirements: 1.1, 1.2, 1.3_
 
   - [x] 5.2 Build student registration and profile interface
@@ -143,7 +142,9 @@
     - Add changes to git and commit with message "Add student module tests"
     - _Requirements: 1.1, 1.3, 1.4_
 
-- [ ] 6. Attendance tracking module
+- [-] 6. Attendance tracking module
+
+
 
 
   - [x] 6.1 Create attendance models and daily register
@@ -166,7 +167,9 @@
     - Add changes to git and commit with message "Build attendance interface and CSV upload"
     - _Requirements: 2.3, 2.4, 2.5, 10.1_
 
-  - [-] 6.3 Implement attendance reporting system
+  - [x] 6.3 Implement attendance reporting system
+
+
 
 
     - Create monthly attendance report generation
@@ -175,14 +178,20 @@
     - Add changes to git and commit with message "Implement attendance reporting system"
     - _Requirements: 2.4, 7.2, 7.5_
 
-  - [ ] 6.4 Create attendance module tests
+  - [x] 6.4 Create attendance module tests
+
+
+
     - Test attendance marking and bulk upload functionality
     - Test report generation and analytics calculations
     - Add changes to git and commit with message "Add attendance module tests"
     - _Requirements: 2.1, 2.3, 2.4_
 
-- [ ] 7. Fee management and payment system
-  - [ ] 7.1 Implement fee models and structure
+- [-] 7. Fee management and payment system
+
+
+  - [-] 7.1 Implement fee models and structure
+
     - Create Fee and Transaction models with proper relationships
     - Implement fee type management (Tuition, Exam, Transport, etc.)
     - Add discount and penalty calculation logic
