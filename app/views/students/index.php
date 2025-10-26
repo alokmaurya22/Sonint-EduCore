@@ -175,25 +175,27 @@ include_once __DIR__ . '/../components/modal.php';
             <?php
             // Prepare table data
             $tableData = [];
-            foreach ($students['data'] as $student) {
-                $class = $student->class();
-                $section = $student->section();
-                
-                $tableData[] = [
-                    'id' => $student->id,
-                    'photo' => $student->getPhotoUrl(),
-                    'name' => $student->getFullName(),
-                    'admission_number' => $student->admission_number,
-                    'roll_number' => $student->roll_number,
-                    'gender' => $student->gender,
-                    'age' => $student->getAge(),
-                    'class_name' => $class ? $class->name : 'Not Assigned',
-                    'section_name' => $section ? $section->name : '',
-                    'guardian_name' => $student->guardian_name,
-                    'guardian_phone' => $student->guardian_phone,
-                    'guardian_email' => $student->guardian_email,
-                    'status' => $student->status
-                ];
+            if (isset($students['data']) && is_array($students['data'])) {
+                foreach ($students['data'] as $student) {
+                    $class = method_exists($student, 'class') ? $student->class() : null;
+                    $section = method_exists($student, 'section') ? $student->section() : null;
+                    
+                    $tableData[] = [
+                        'id' => $student->id ?? '',
+                        'photo' => method_exists($student, 'getPhotoUrl') ? $student->getPhotoUrl() : '/assets/images/default-avatar.svg',
+                        'name' => method_exists($student, 'getFullName') ? $student->getFullName() : ($student->first_name . ' ' . $student->last_name),
+                        'admission_number' => $student->admission_number ?? '',
+                        'roll_number' => $student->roll_number ?? '',
+                        'gender' => $student->gender ?? '',
+                        'age' => method_exists($student, 'getAge') ? $student->getAge() : '',
+                        'class_name' => $class ? $class->name : 'Not Assigned',
+                        'section_name' => $section ? $section->name : '',
+                        'guardian_name' => $student->guardian_name ?? '',
+                        'guardian_phone' => $student->guardian_phone ?? '',
+                        'guardian_email' => $student->guardian_email ?? '',
+                        'status' => $student->status ?? 'active'
+                    ];
+                }
             }
             
             // Define table columns
@@ -228,7 +230,7 @@ include_once __DIR__ . '/../components/modal.php';
                 ]
             ];
             
-            if (empty($students['data'])) {
+            if (empty($tableData)) {
                 renderCard([
                     'title' => 'Students List',
                     'icon' => 'fas fa-users',
@@ -259,53 +261,6 @@ include_once __DIR__ . '/../components/modal.php';
                 ]);
             }
             ?>
-                                            <?php endif; ?>
-                                        <?php endif; ?>
-
-                                        <?php for ($i = $start; $i <= $end; $i++): ?>
-                                            <li class="page-item <?= $i === $pagination['current_page'] ? 'active' : '' ?>">
-                                                <a class="page-link" href="?page=<?= $i ?>&<?= http_build_query(array_filter($filters)) ?>">
-                                                    <?= $i ?>
-                                                </a>
-                                            </li>
-                                        <?php endfor; ?>
-
-                                        <?php if ($end < $pagination['last_page']): ?>
-                                            <?php if ($end < $pagination['last_page'] - 1): ?>
-                                                <li class="page-item disabled">
-                                                    <span class="page-link">...</span>
-                                                </li>
-                                            <?php endif; ?>
-                                            <li class="page-item">
-                                                <a class="page-link" href="?page=<?= $pagination['last_page'] ?>&<?= http_build_query(array_filter($filters)) ?>">
-                                                    <?= $pagination['last_page'] ?>
-                                                </a>
-                                            </li>
-                                        <?php endif; ?>
-
-                                        <!-- Next Page -->
-                                        <?php if ($pagination['current_page'] < $pagination['last_page']): ?>
-                                            <li class="page-item">
-                                                <a class="page-link" href="?page=<?= $pagination['current_page'] + 1 ?>&<?= http_build_query(array_filter($filters)) ?>">
-                                                    <i class="fas fa-chevron-right"></i>
-                                                </a>
-                                            </li>
-                                        <?php endif; ?>
-                                    </ul>
-                                </nav>
-                                
-                                <div class="text-center mt-2">
-                                    <small class="text-muted">
-                                        Showing <?= ($pagination['current_page'] - 1) * $pagination['per_page'] + 1 ?> to 
-                                        <?= min($pagination['current_page'] * $pagination['per_page'], $pagination['total']) ?> 
-                                        of <?= $pagination['total'] ?> students
-                                    </small>
-                                </div>
-                            </div>
-                        <?php endif; ?>
-                    <?php endif; ?>
-                </div>
-            </div>
         </div>
     </div>
 </div>
@@ -334,6 +289,13 @@ renderModal([
 ]);
 
 // Render Bulk Promote Modal
+$classOptions = [];
+if (isset($classes) && is_array($classes)) {
+    foreach ($classes as $class) {
+        $classOptions[$class->id] = $class->name;
+    }
+}
+
 renderFormModal([
     'id' => 'bulkPromoteModal',
     'title' => 'Bulk Promote Students',
@@ -345,7 +307,7 @@ renderFormModal([
             'label' => 'Promote to Class',
             'required' => true,
             'placeholder' => 'Select Class',
-            'options' => array_column($classes, 'name', 'id')
+            'options' => $classOptions
         ],
         [
             'type' => 'select',
@@ -452,22 +414,22 @@ function updateBulkActions() {
 
 // Bulk action modals
 function showBulkPromoteModal() {
-    document.getElementById('promoteStudentCount').textContent = selectedStudents.length;
     const modal = new bootstrap.Modal(document.getElementById('bulkPromoteModal'));
     modal.show();
 }
 
 function showBulkTransferModal() {
-    document.getElementById('transferStudentCount').textContent = selectedStudents.length;
     // Load schools list (you would implement this via AJAX)
     const modal = new bootstrap.Modal(document.getElementById('bulkTransferModal'));
     modal.show();
 }
 
 function showBulkArchiveModal() {
-    document.getElementById('archiveStudentCount').textContent = selectedStudents.length;
-    const modal = new bootstrap.Modal(document.getElementById('bulkArchiveModal'));
-    modal.show();
+    showConfirmModal(
+        'Bulk Archive Students',
+        `Are you sure you want to archive ${selectedStudents.length} students? This will mark them as graduated and they will no longer appear in active student lists.`,
+        executeBulkArchive
+    );
 }
 
 // Individual student actions
@@ -488,7 +450,10 @@ function archiveStudent(studentId) {
 
 // Execute bulk actions
 function executeBulkPromote() {
-    const formData = new FormData(document.getElementById('bulkPromoteForm'));
+    const form = document.querySelector('#bulkPromoteModal form');
+    if (!form) return;
+    
+    const formData = new FormData(form);
     formData.append('student_ids', JSON.stringify(selectedStudents));
     
     fetch('/students/bulk-promote', {
@@ -510,7 +475,10 @@ function executeBulkPromote() {
 }
 
 function executeBulkTransfer() {
-    const formData = new FormData(document.getElementById('bulkTransferForm'));
+    const form = document.querySelector('#bulkTransferModal form');
+    if (!form) return;
+    
+    const formData = new FormData(form);
     formData.append('student_ids', JSON.stringify(selectedStudents));
     
     fetch('/students/bulk-transfer', {
@@ -573,65 +541,69 @@ function exportSelected() {
 }
 
 // Form submissions
-document.getElementById('bulkPromoteForm').addEventListener('submit', function(e) {
-    e.preventDefault();
-    executeBulkPromote();
+document.addEventListener('DOMContentLoaded', function() {
+    const promoteForm = document.querySelector('#bulkPromoteModal form');
+    if (promoteForm) {
+        promoteForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            executeBulkPromote();
+        });
+    }
+
+    const transferForm = document.querySelector('#bulkTransferModal form');
+    if (transferForm) {
+        transferForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            executeBulkTransfer();
+        });
+    }
 });
 
-document.getElementById('bulkTransferForm').addEventListener('submit', function(e) {
-    e.preventDefault();
-    executeBulkTransfer();
-});
-
-// Load sections when class changes
-document.getElementById('promoteClassId').addEventListener('change', function() {
-    const classId = this.value;
-    const sectionSelect = document.getElementById('promoteSectionId');
-    
-    if (classId) {
-        fetch(`/students/sections-by-class/${classId}`)
-        .then(response => response.json())
-        .then(data => {
-            sectionSelect.innerHTML = '<option value="">Select Section</option>';
-            if (data.success) {
-                data.sections.forEach(section => {
-                    sectionSelect.innerHTML += `<option value="${section.id}">${section.name}</option>`;
+// Load sections when class changes (for modal forms)
+document.addEventListener('DOMContentLoaded', function() {
+    const promoteClassSelect = document.querySelector('#bulkPromoteModal select[name="class_id"]');
+    if (promoteClassSelect) {
+        promoteClassSelect.addEventListener('change', function() {
+            const classId = this.value;
+            const sectionSelect = document.querySelector('#bulkPromoteModal select[name="section_id"]');
+            
+            if (classId && sectionSelect) {
+                fetch(`/students/sections-by-class/${classId}`)
+                .then(response => response.json())
+                .then(data => {
+                    sectionSelect.innerHTML = '<option value="">Select Section</option>';
+                    if (data.success) {
+                        data.sections.forEach(section => {
+                            sectionSelect.innerHTML += `<option value="${section.id}">${section.name}</option>`;
+                        });
+                    }
                 });
             }
         });
-    } else {
-        sectionSelect.innerHTML = '<option value="">Select Section</option>';
     }
 });
 
 // Auto-submit search form on filter change
-document.getElementById('class_id').addEventListener('change', function() {
-    this.form.submit();
-});
+const classSelect = document.getElementById('class_id');
+if (classSelect) {
+    classSelect.addEventListener('change', function() {
+        this.form.submit();
+    });
+}
 
-document.getElementById('section_id').addEventListener('change', function() {
-    this.form.submit();
-});
+const statusSelect = document.getElementById('status');
+if (statusSelect) {
+    statusSelect.addEventListener('change', function() {
+        this.form.submit();
+    });
+}
 
-document.getElementById('status').addEventListener('change', function() {
-    this.form.submit();
-});
-
-document.getElementById('gender').addEventListener('change', function() {
-    this.form.submit();
-});
-
-document.getElementById('admission_year').addEventListener('change', function() {
-    this.form.submit();
-});
-
-document.getElementById('sort_by').addEventListener('change', function() {
-    this.form.submit();
-});
-
-document.getElementById('sort_order').addEventListener('change', function() {
-    this.form.submit();
-});
+const genderSelect = document.getElementById('gender');
+if (genderSelect) {
+    genderSelect.addEventListener('change', function() {
+        this.form.submit();
+    });
+}
 
 document.getElementById('per_page').addEventListener('change', function() {
     this.form.submit();
