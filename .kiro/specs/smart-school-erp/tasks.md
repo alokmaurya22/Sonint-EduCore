@@ -199,7 +199,8 @@
     - Add changes to git and commit with message "Implement fee models and structure"
     - _Requirements: 3.1, 3.4_
 
-  - [-] 7.2 Build payment gateway integration
+  - [x] 7.2 Build payment gateway integration
+
 
     - Create PaymentGateway interface and implementations for UPI/GPay/Paytm
     - Implement payment initiation and verification workflows
@@ -207,7 +208,8 @@
     - Add changes to git and commit with message "Build payment gateway integration"
     - _Requirements: 3.2, 3.3_
 
-  - [ ] 7.3 Create fee management interface
+  - [-] 7.3 Create fee management interface
+
     - Build fee collection dashboard with pending payments
     - Create payment interface with gateway selection
     - Implement automated receipt email and SMS functionality
