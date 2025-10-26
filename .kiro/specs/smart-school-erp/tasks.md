@@ -142,7 +142,10 @@
     - Add changes to git and commit with message "Add student module tests"
     - _Requirements: 1.1, 1.3, 1.4_
 
-- [-] 6. Attendance tracking module
+- [x] 6. Attendance tracking module
+
+
+
 
 
 
@@ -187,7 +190,9 @@
     - Add changes to git and commit with message "Add attendance module tests"
     - _Requirements: 2.1, 2.3, 2.4_
 
-- [-] 7. Fee management and payment system
+- [x] 7. Fee management and payment system
+
+
 
 
   - [x] 7.1 Implement fee models and structure
@@ -217,7 +222,8 @@
     - Add changes to git and commit with message "Create fee management interface"
     - _Requirements: 3.3, 3.5, 10.1_
 
-  - [-] 7.4 Write payment system tests
+  - [x] 7.4 Write payment system tests
+
 
     - Test fee calculations and payment gateway integrations
     - Test receipt generation and notification systems
@@ -225,7 +231,9 @@
     - _Requirements: 3.1, 3.2, 3.3_
 
 - [ ] 8. Examination and marksheet module
-  - [ ] 8.1 Create exam models and scheduling system
+
+  - [-] 8.1 Create exam models and scheduling system
+
     - Implement Exam and ExamResult models
     - Create exam schedule builder with conflict detection
     - Add grade calculation and ranking algorithms
