@@ -232,7 +232,8 @@
 
 - [ ] 8. Examination and marksheet module
 
-  - [-] 8.1 Create exam models and scheduling system
+  - [x] 8.1 Create exam models and scheduling system
+
 
     - Implement Exam and ExamResult models
     - Create exam schedule builder with conflict detection
@@ -240,7 +241,8 @@
     - Add changes to git and commit with message "Create exam models and scheduling system"
     - _Requirements: 4.1, 4.4, 4.5_
 
-  - [ ] 8.2 Build marks entry and validation system
+  - [-] 8.2 Build marks entry and validation system
+
     - Create marks input interface with validation
     - Implement batch marks entry for multiple students
     - Add automatic grade calculation based on marking schemes
