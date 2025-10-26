@@ -4,9 +4,6 @@
 <IfModule mod_rewrite.c>
     RewriteEngine On
     
-    # Handle Angular/React Router (if using SPA in future)
-    RewriteBase /
-    
     # Redirect all requests to index.php except existing files/directories
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d

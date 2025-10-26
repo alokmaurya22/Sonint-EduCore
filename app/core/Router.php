@@ -108,8 +108,24 @@ class Router
      */
     public function dispatch(): void
     {
-        $method = $_SERVER['REQUEST_METHOD'];
-        $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+        $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+        $requestUri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+        
+        // Get the script directory to handle subdirectory installations
+        $scriptDir = dirname($_SERVER['SCRIPT_NAME']);
+        $scriptDir = $scriptDir !== '/' ? $scriptDir : '';
+        
+        // Remove the script directory from the URI if present
+        if ($scriptDir !== '' && strpos($requestUri, $scriptDir) === 0) {
+            $uri = substr($requestUri, strlen($scriptDir));
+        } else {
+            $uri = $requestUri;
+        }
+        
+        // Ensure URI starts with /
+        if ($uri === '') {
+            $uri = '/';
+        }
 
         foreach ($this->routes as $route) {
             if ($route['method'] === $method && $this->matchUri($route['uri'], $uri, $params)) {

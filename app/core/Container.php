@@ -147,7 +147,14 @@ class Container
             throw new Exception("Cannot resolve primitive dependency [{$parameter->getName()}]");
         }
 
-        return $this->resolve($type->getName());
+        $typeName = $type->getName();
+        
+        // Prevent circular dependency with Container itself
+        if ($typeName === self::class) {
+            return $this;
+        }
+
+        return $this->resolve($typeName);
     }
 
     /**

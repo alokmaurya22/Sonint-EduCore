@@ -46,8 +46,8 @@ class View
         $this->renderTemplate($template);
         $content = ob_get_clean();
         
-        // Set content section
-        $this->sections['content'] = $content;
+        // Add content to data for layout
+        $this->data['content'] = $content;
         
         // Render layout
         $this->renderTemplate("layouts/{$layout}");

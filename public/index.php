@@ -5,8 +5,7 @@
  * Main entry point for the application
  */
 
-// Start session
-session_start();
+// Session will be started by SessionManager
 
 // Define application constants
 define('APP_ROOT', dirname(__DIR__));
@@ -47,9 +46,17 @@ try {
     $container->singleton(Database::class);
     $container->singleton(View::class);
     $container->singleton(Request::class);
-    $container->singleton(Router::class);
     $container->singleton(SessionManager::class);
     $container->singleton(Auth::class);
+    
+    // Start session
+    $sessionManager = $container->resolve(SessionManager::class);
+    $sessionManager->start();
+    
+    // Register services that need Container dependency
+    $container->singleton(Router::class, function($container) {
+        return new Router($container);
+    });
     
     // Get router instance
     $router = $container->resolve(Router::class);

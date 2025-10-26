@@ -31,23 +31,26 @@ class SessionManager
      */
     private function configure(): void
     {
-        // Set session name
-        session_name($this->config['name']);
-
-        // Configure session cookie parameters
-        session_set_cookie_params([
-            'lifetime' => $this->config['lifetime'],
-            'path' => $this->config['path'],
-            'domain' => $this->config['domain'],
-            'secure' => $this->config['secure'],
-            'httponly' => $this->config['httponly'],
-            'samesite' => $this->config['samesite']
-        ]);
-
-        // Set session configuration
-        ini_set('session.gc_maxlifetime', $this->config['lifetime']);
-        ini_set('session.cookie_lifetime', $this->config['lifetime']);
-        ini_set('session.use_strict_mode', 1);
+        // Only configure if session is not already active
+        if (session_status() === PHP_SESSION_NONE) {
+            // Set session configuration first
+            ini_set('session.gc_maxlifetime', $this->config['lifetime']);
+            ini_set('session.cookie_lifetime', $this->config['lifetime']);
+            ini_set('session.use_strict_mode', 1);
+            
+            // Set session name
+            session_name($this->config['name']);
+            
+            // Configure session cookie parameters
+            session_set_cookie_params([
+                'lifetime' => $this->config['lifetime'],
+                'path' => $this->config['path'],
+                'domain' => $this->config['domain'],
+                'secure' => $this->config['secure'],
+                'httponly' => $this->config['httponly'],
+                'samesite' => $this->config['samesite']
+            ]);
+        }
         ini_set('session.use_cookies', 1);
         ini_set('session.use_only_cookies', 1);
     }

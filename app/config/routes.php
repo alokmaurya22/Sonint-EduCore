@@ -18,12 +18,8 @@ $router->middleware('csrf', CsrfMiddleware::class);
 $router->middleware('role', RoleMiddleware::class);
 $router->middleware('school_context', \App\Core\SchoolContextMiddleware::class);
 
-// Home route
-$router->get('/', function() {
-    echo "<h1>Welcome to Sonint EduCore</h1>";
-    echo "<p>Smart School ERP System</p>";
-    echo "<p>Framework successfully initialized!</p>";
-});
+// Home route - redirect to dashboard or login
+$router->get('/', 'App\Controllers\HomeController@index');
 
 // Test route to verify routing works
 $router->get('/test', function() {
