@@ -208,7 +208,8 @@
     - Add changes to git and commit with message "Build payment gateway integration"
     - _Requirements: 3.2, 3.3_
 
-  - [-] 7.3 Create fee management interface
+  - [x] 7.3 Create fee management interface
+
 
     - Build fee collection dashboard with pending payments
     - Create payment interface with gateway selection
@@ -216,7 +217,8 @@
     - Add changes to git and commit with message "Create fee management interface"
     - _Requirements: 3.3, 3.5, 10.1_
 
-  - [ ] 7.4 Write payment system tests
+  - [-] 7.4 Write payment system tests
+
     - Test fee calculations and payment gateway integrations
     - Test receipt generation and notification systems
     - Add changes to git and commit with message "Add payment system tests"
